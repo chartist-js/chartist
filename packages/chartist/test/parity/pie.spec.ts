@@ -13,6 +13,7 @@ import { useDonutStylesheet } from '../donut-css';
 import { container, useBrowserSizes } from './helpers';
 import { fullCircles1x, fullCirclesV2, hasFullSlice } from './pie-circle';
 import { PIE_FIXTURES } from './pie-fixtures';
+import { addLabelSeriesClass } from './pie-label-classes';
 
 useBrowserSizes();
 useDonutStylesheet();
@@ -20,6 +21,11 @@ useDonutStylesheet();
 async function render1x(data: PieChartData, options?: PieChartOptions) {
   const element = container();
   const chart = new PieChart(element, structuredClone(data), options as never);
+  chart.on('draw', event => {
+    if (event.type === 'label') {
+      addLabelSeriesClass(event.element, event.index, data, options);
+    }
+  });
   await new Promise(resolve => chart.on('created', resolve));
   chart.detach();
   return element.querySelector('svg')!;

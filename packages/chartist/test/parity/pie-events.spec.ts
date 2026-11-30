@@ -14,6 +14,7 @@ import { useDonutStylesheet } from '../donut-css';
 import { container, useBrowserSizes } from './helpers';
 import { fullCircles1x, fullCirclesV2, hasFullSlice } from './pie-circle';
 import { PIE_FIXTURES } from './pie-fixtures';
+import { addLabelSeriesClass } from './pie-label-classes';
 
 useBrowserSizes();
 useDonutStylesheet();
@@ -24,6 +25,11 @@ async function events1x(data: PieChartData, options?: PieChartOptions) {
     structuredClone(data),
     options as never
   );
+  chart.on('draw', event => {
+    if (event.type === 'label') {
+      addLabelSeriesClass(event.element, event.index, data, options);
+    }
+  });
   const events = record(chart as never);
   await new Promise(resolve => chart.on('created', resolve));
   chart.detach();

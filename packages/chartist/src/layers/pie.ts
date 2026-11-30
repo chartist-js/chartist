@@ -107,7 +107,7 @@ export interface PieLayerOptions {
     readonly sliceDonut?: string;
     /** The class of the background donut ring. */
     readonly donutTrack?: string;
-    /** The class of a slice label. */
+    /** The class of a slice label, followed by its series class. */
     readonly label?: string;
   };
 }
@@ -342,6 +342,8 @@ export function pie(options: PieLayerOptions = {}): Layer {
         const seriesName = safeHasProperty(series, 'name') && series.name;
         const seriesClassName =
           safeHasProperty(series, 'className') && series.className;
+        const seriesClass =
+          seriesClassName || `${classNames.series}-${alphaNumerate(index)}`;
         const seriesMeta = safeHasProperty(series, 'meta')
           ? series.meta
           : undefined;
@@ -432,10 +434,7 @@ export function pie(options: PieLayerOptions = {}): Layer {
             node(
               'g',
               { 'ct:series-name': seriesName || undefined },
-              `${classNames.series} ${
-                seriesClassName ||
-                `${classNames.series}-${alphaNumerate(index)}`
-              }`,
+              `${classNames.series} ${seriesClass}`,
               {
                 role: 'series',
                 ctx: { seriesIndex: index, series, meta: seriesMeta }
@@ -485,7 +484,7 @@ export function pie(options: PieLayerOptions = {}): Layer {
                   labelPosition,
                   options.labelDirection ?? 'neutral'
                 ),
-                classNames.label,
+                `${classNames.label ?? ''} ${seriesClass}`,
                 {
                   kind: 'pie',
                   index,
