@@ -105,33 +105,6 @@ And this is what it draws, live. Press **Edit** and change a number. The editor 
 
 </Step>
 
-## Give the chart a text alternative
-
-A chart's SVG labels describe individual values. Give the chart a name and a short description so readers using a screen reader can understand what the whole chart shows.
-
-For this static chart, label the container as an image and connect it to visible text. The description states the trend in words:
-
-```html
-<figure>
-  <h2 id="weekly-sales-title">Weekly sales</h2>
-  <p id="weekly-sales-summary">
-    Sales for the first series fall from 12 on Monday to 5 on Friday. The second
-    series peaks at 7 on Thursday.
-  </p>
-  <div
-    id="chart"
-    class="ct-golden-section"
-    role="img"
-    aria-labelledby="weekly-sales-title"
-    aria-describedby="weekly-sales-summary"
-  ></div>
-</figure>
-```
-
-Use the same `lineChart('#chart', data)` call to draw into this container. Give the IDs distinct names when you put several charts on a page. If exact values matter, include a data table alongside the summary.
-
-For a chart with keyboard controls, follow the [tooltips keyboard interaction guide](../../packages/tooltips/) instead of treating the interactive chart as a single image.
-
 ## Import Chartist by name
 
 An import map tells the browser where `chartist` lives, so your code can import it by name, just like with npm. The same code then moves to a bundler unchanged, and plugins that import `chartist` find it too:
@@ -211,4 +184,5 @@ There's no theme option. Charts are SVG with predictable classes, so you style t
 - Pick your chart: [line](../line-charts/), [bar](../bar-charts/), [pie and donut](../pie-and-donut-charts/), or [bars and lines together](../composed-charts/).
 - Shape your data and options: [Data and options](../data-and-options/), [Sizing charts](../sizing-charts/).
 - Make it yours: [Styling with CSS](../styling-with-css/), then [Responsive sugar topping](../responsive/).
+- Help more readers use your chart: [Accessibility](../accessibility/).
 - Wondering whether Chartist fits? [Why Chartist?](../why-chartist/) says what it's made for, and what it leaves to you.
