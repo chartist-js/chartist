@@ -29,6 +29,57 @@ function scene(
 }
 
 describe('layers/pie', () => {
+  describe('series classes on labels', () => {
+    it.each([false, true])(
+      'keeps the series index when zero slices are skipped (donut: %s)',
+      donut => {
+        const labels = findAll(
+          scene([0, 6, 7], { donut, ignoreEmptyValues: true }),
+          { role: 'label' }
+        );
+        expect(labels.map(label => label.classes)).toEqual([
+          ['ct-label', 'ct-series-b'],
+          ['ct-label', 'ct-series-c']
+        ]);
+      }
+    );
+
+    it('uses each series custom class on its label', () => {
+      const labels = findAll(
+        scene([
+          { value: 2, className: 'apples highlighted' },
+          { value: 3, className: 'pears' }
+        ]),
+        { role: 'label' }
+      );
+      expect(labels.map(label => label.classes)).toEqual([
+        ['ct-label', 'apples', 'highlighted'],
+        ['ct-label', 'pears']
+      ]);
+    });
+
+    it('does not add an undefined class when the label class is unset', () => {
+      const [label] = findAll(
+        scene([2], { classNames: { label: undefined } }),
+        { role: 'label' }
+      );
+      expect(label.classes).toEqual(['ct-series-a']);
+    });
+
+    it('uses the overridden label and series classes', () => {
+      const labels = findAll(
+        scene([2, 3], {
+          classNames: { label: 'caption', series: 'dataset' }
+        }),
+        { role: 'label' }
+      );
+      expect(labels.map(label => label.classes)).toEqual([
+        ['caption', 'dataset-a'],
+        ['caption', 'dataset-b']
+      ]);
+    });
+  });
+
   it('uses the configured donut track class', () => {
     const track = findAll(
       scene([], {
@@ -353,7 +404,10 @@ describe('layers/pie', () => {
       twoLines.forEach((label, index) => {
         const { dx: x, dy: y } = oneLine[index].attrs;
         expect(label.name).toBe('text');
-        expect(label.classes).toEqual(['ct-label']);
+        expect(label.classes).toEqual([
+          'ct-label',
+          `ct-series-${index ? 'b' : 'a'}`
+        ]);
         expect(label.attrs).toEqual({
           x,
           y,
