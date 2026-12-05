@@ -1,0 +1,104 @@
+---
+title: Accessibility
+description: Give static charts a text alternative, make series easy to tell apart, and help keyboard users explore values.
+group: Basics
+order: 4.5
+---
+
+import LiveExample from '../../components/LiveExample.astro';
+
+export const data = {
+  labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+  series: [
+    [12, 9, 7, 8, 5],
+    [2, 1, 3.5, 7, 3]
+  ]
+};
+
+Give readers a way to understand your chart even if they cannot see it clearly or use a mouse.
+
+## Describe a static chart
+
+Here is the line chart from [Getting started](../getting-started/), using two stores' sales as the example.
+
+<LiveExample
+  title='Weekly sales'
+  label='Line chart of weekly sales for Store A and Store B'
+  preview={{ type: 'line', data }}
+  example='getting-started/first-chart'
+/>
+
+Give the chart a visible title and a short description of the main trend. For a static chart, treat the SVG container as one image and use `aria-labelledby` and `aria-describedby` to connect it to that text:
+
+```html
+<figure>
+  <figcaption id="weekly-sales-title">Weekly sales</figcaption>
+  <p id="weekly-sales-summary">
+    Store A's sales fall overall, from 12 on Monday to 5 on Friday. Store B
+    peaks at 7 on Thursday.
+  </p>
+  <div
+    id="chart"
+    class="ct-golden-section"
+    role="img"
+    aria-labelledby="weekly-sales-title"
+    aria-describedby="weekly-sales-summary"
+  ></div>
+</figure>
+```
+
+Use the same `lineChart('#chart', data)` call with this container. Give each chart its own IDs when you put several on a page.
+
+## Put exact values in a table
+
+A summary explains the pattern. A table lets readers look up individual values. Put it beside or below the chart, outside the element with `role="img"` so screen readers can navigate the rows and columns. Use the same data source for the chart and the table so they stay in sync.
+
+```html
+<table>
+  <caption>
+    Weekly sales by store
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Day</th>
+      <th scope="col">Store A</th>
+      <th scope="col">Store B</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Monday</th>
+      <td>12</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <th scope="row">Tuesday</th>
+      <td>9</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th scope="row">Wednesday</th>
+      <td>7</td>
+      <td>3.5</td>
+    </tr>
+    <tr>
+      <th scope="row">Thursday</th>
+      <td>8</td>
+      <td>7</td>
+    </tr>
+    <tr>
+      <th scope="row">Friday</th>
+      <td>5</td>
+      <td>3</td>
+    </tr>
+  </tbody>
+</table>
+```
+
+## Make series easy to tell apart
+
+Use a line chart for trends over time and a bar chart for comparing categories. Make marks and labels stand out against the background. If two lines use different colors, also distinguish them with direct labels or by making one line dashed. See [Styling with CSS](../styling-with-css/) for the series selectors.
+
+## Support keyboard interaction
+
+If readers need to focus individual values, keep those values out of a container with `role="img"`, which presents its contents to screen readers as a single image. The [tooltips guide](../../packages/tooltips/) shows how to reach a value with Tab and move between values and series with the arrow keys.
