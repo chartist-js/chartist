@@ -344,6 +344,12 @@ export function pie(options: PieLayerOptions = {}): Layer {
           safeHasProperty(series, 'className') && series.className;
         const seriesClass =
           seriesClassName || `${classNames.series}-${alphaNumerate(index)}`;
+        const groupClass = [classNames.series, seriesClass]
+          .filter(Boolean)
+          .join(' ');
+        const labelClass = [classNames.label, seriesClass]
+          .filter(Boolean)
+          .join(' ');
         const seriesMeta = safeHasProperty(series, 'meta')
           ? series.meta
           : undefined;
@@ -434,7 +440,7 @@ export function pie(options: PieLayerOptions = {}): Layer {
             node(
               'g',
               { 'ct:series-name': seriesName || undefined },
-              `${classNames.series} ${seriesClass}`,
+              groupClass,
               {
                 role: 'series',
                 ctx: { seriesIndex: index, series, meta: seriesMeta }
@@ -484,7 +490,7 @@ export function pie(options: PieLayerOptions = {}): Layer {
                   labelPosition,
                   options.labelDirection ?? 'neutral'
                 ),
-                `${classNames.label ?? ''} ${seriesClass}`,
+                labelClass,
                 {
                   kind: 'pie',
                   index,
