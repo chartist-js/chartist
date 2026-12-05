@@ -11,7 +11,7 @@ import type { Layer, PreparedSeries } from '../pipeline/types';
 import { node, withFields, type SceneNode } from '../scene/node';
 import { SvgPath } from '../svg/SvgPath';
 import { isNumeric, safeHasProperty } from '../utils/utils';
-import { stackedExtent } from './bar';
+import { stackedExtent } from './stack';
 import { centerShift, interpolationOf, reversePath, seriesPath } from './path';
 
 /**
