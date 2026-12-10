@@ -1,0 +1,96 @@
+---
+title: Accessibility
+description: Give static charts a text alternative, tell series apart, and help keyboard users explore values.
+group: Basics
+order: 4.5
+---
+
+import LiveExample from '../../components/LiveExample.astro';
+
+export const data = {
+  labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+  series: [
+    [12, 9, 7, 8, 5],
+    [2, 1, 3.5, 7, 3]
+  ]
+};
+
+Give readers a way to understand your chart even if they cannot see it clearly or use a mouse.
+
+## Describe a static chart
+
+Give the chart a visible title and a short description of the main trend. For a static chart, treat the SVG container as one image and use `aria-labelledby` and `aria-describedby` to connect it to that text.
+
+This example shows weekly sales for two stores. Store A is the first series and Store B is the second. Press **Edit** to run the example with the figure and series key.
+
+<LiveExample
+  title='Weekly sales'
+  label='Weekly sales. Store A falls from 12 on Monday to 5 on Friday. Store B peaks at 7 on Thursday.'
+  preview={{ type: 'line', data }}
+  example='accessibility/weekly-sales'
+  show='index.html'
+/>
+
+Give each chart its own IDs when you put several on a page.
+
+## Put exact values in a table
+
+A summary explains the pattern. A table lets readers look up individual values. Put it beside or below the chart, outside the element with `role="img"` so screen readers can navigate the rows and columns. Use the same data source for the chart and the table so they stay in sync.
+
+```html
+<table>
+  <caption>
+    Weekly sales by store
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Day</th>
+      <th scope="col">Store A</th>
+      <th scope="col">Store B</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Monday</th>
+      <td>12</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <th scope="row">Tuesday</th>
+      <td>9</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th scope="row">Wednesday</th>
+      <td>7</td>
+      <td>3.5</td>
+    </tr>
+    <tr>
+      <th scope="row">Thursday</th>
+      <td>8</td>
+      <td>7</td>
+    </tr>
+    <tr>
+      <th scope="row">Friday</th>
+      <td>5</td>
+      <td>3</td>
+    </tr>
+  </tbody>
+</table>
+```
+
+## Tell series apart
+
+Import `chartist/themes/accessible.css` and add `ct-theme-accessible` to the chart container to use the [accessible palette](../styling-with-css/#colors-for-everyone).
+
+Use a second cue alongside color. The example makes Store B's line dashed and names both line styles in the key:
+
+```css
+#chart .ct-series-b {
+  --ct-line-dasharray: 6px;
+}
+```
+
+## Support keyboard interaction
+
+If readers need to focus individual values, keep those values out of a container with `role="img"`, which presents its contents to screen readers as a single image. The [tooltips guide](../../packages/tooltips/) shows how to reach a value with Tab and move between values and series with the arrow keys.
