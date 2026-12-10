@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Weekly sales</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <figure>
+      <figcaption id="weekly-sales-title">Weekly sales</figcaption>
+      <p id="weekly-sales-summary">
+        Store A's sales fall overall, from 12 on Monday to 5 on Friday. Store B
+        peaks at 7 on Thursday.
+      </p>
+      <div
+        id="chart"
+        class="ct-golden-section ct-theme-accessible"
+        role="img"
+        aria-labelledby="weekly-sales-title"
+        aria-describedby="weekly-sales-summary"
+      ></div>
+      <p>Store A: solid line. Store B: dashed line.</p>
+    </figure>
+  </body>
+</html>
