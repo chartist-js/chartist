@@ -37,8 +37,10 @@ export function getBounds(
   bounds.valueRange = bounds.high - bounds.low;
   bounds.oom = orderOfMagnitude(bounds.valueRange);
   bounds.step = Math.pow(10, bounds.oom);
-  bounds.min = Math.floor(bounds.low / bounds.step) * bounds.step;
-  bounds.max = Math.ceil(bounds.high / bounds.step) * bounds.step;
+  // A quotient a tiny part of a step off a whole number is that number:
+  // 0.3 / 0.1 is 2.9999999999999996, which would floor to 2.
+  bounds.min = Math.floor(bounds.low / bounds.step + 1e-9) * bounds.step;
+  bounds.max = Math.ceil(bounds.high / bounds.step - 1e-9) * bounds.step;
   bounds.range = bounds.max - bounds.min;
   bounds.numberOfSteps = Math.round(bounds.range / bounds.step);
 
@@ -99,13 +101,19 @@ export function getBounds(
     return value;
   }
 
+  // Stepping by a decimal step picks up rounding error (0.2 + 0.1 is
+  // 0.30000000000000004), so a value that lands on a bound within a tiny part
+  // of a step counts as on it. Otherwise a min of 0.3 stays at 0.2 and a
+  // last value of 0.9 is dropped.
+  const tolerance = bounds.step * 1e-9;
+
   // Narrow min and max based on new step
   let newMin = bounds.min;
   let newMax = bounds.max;
-  while (newMin + bounds.step <= bounds.low) {
+  while (newMin + bounds.step <= bounds.low + tolerance) {
     newMin = safeIncrement(newMin, bounds.step);
   }
-  while (newMax - bounds.step >= bounds.high) {
+  while (newMax - bounds.step >= bounds.high - tolerance) {
     newMax = safeIncrement(newMax, -bounds.step);
   }
   bounds.min = newMin;
@@ -113,7 +121,11 @@ export function getBounds(
   bounds.range = bounds.max - bounds.min;
 
   const values: number[] = [];
-  for (let i = bounds.min; i <= bounds.max; i = safeIncrement(i, bounds.step)) {
+  for (
+    let i = bounds.min;
+    i <= bounds.max + tolerance;
+    i = safeIncrement(i, bounds.step)
+  ) {
     const value = roundWithPrecision(i);
     if (value !== values[values.length - 1]) {
       values.push(value);

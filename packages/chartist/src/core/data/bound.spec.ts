@@ -114,6 +114,25 @@ describe('Core', () => {
         expect(bounds.high).toBe(1000.0000000000001);
         expect(bounds.values).toEqual([roundWithPrecision(999.9999999999999)]);
       });
+
+      it('keeps the last value of a decimal range', () => {
+        const bounds = getBounds(300, { high: 0.9, low: 0.3 }, 20, false);
+        expect(bounds.values).toEqual([
+          0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9
+        ]);
+      });
+
+      it('does not start a decimal range a step below its low', () => {
+        const bounds = getBounds(300, { high: 0.9, low: 0.3 }, 30, false);
+        expect(bounds.values).toEqual([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]);
+      });
+
+      it('gives a decimal range the steps of the same range in whole numbers', () => {
+        const whole = getBounds(300, { high: 9, low: 3 }, 50, false);
+        const decimal = getBounds(300, { high: 0.9, low: 0.3 }, 50, false);
+        expect(whole.values).toEqual([3, 4, 5, 6, 7, 8, 9]);
+        expect(decimal.values).toEqual([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]);
+      });
     });
   });
 });
