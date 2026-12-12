@@ -1,0 +1,4 @@
+{
+  "runtime": ["bubbles"],
+  "types": ["BubbleClassNames", "BubbleContext", "BubbleItem", "BubblesOptions"]
+}

@@ -1,0 +1,137 @@
+{
+  "name": "@chartist-js/bubbles",
+  "type": "module",
+  "version": "2.4.0",
+  "description": "Bubble charts for Chartist: a layer that draws each value as a circle sized by a third value",
+  "author": "Gion Kunz",
+  "homepage": "https://chartist.dev/packages/bubbles/",
+  "license": "MIT OR WTFPL",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chartist-js/chartist.git",
+    "directory": "packages/bubbles"
+  },
+  "bugs": {
+    "url": "https://github.com/chartist-js/chartist/issues"
+  },
+  "keywords": [
+    "chartist",
+    "charts",
+    "bubble chart",
+    "scatter",
+    "layers"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      },
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE-WTFPL",
+    "LICENSE-MIT"
+  ],
+  "scripts": {
+    "build": "del-cli ./dist && tsdown && node scripts/styles.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:size": "size-limit"
+  },
+  "dependencies": {
+    "chartist": "workspace:^"
+  },
+  "devDependencies": {
+    "@size-limit/esbuild": "14.2.0",
+    "@size-limit/file": "14.2.0",
+    "@types/node": "^24.0.0",
+    "del-cli": "^8.0.0",
+    "size-limit": "14.2.0",
+    "tsdown": "0.23.1",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  },
+  "nx": {
+    "name": "bubbles",
+    "namedInputs": {
+      "build": [
+        "{projectRoot}/src/**/*",
+        "!{projectRoot}/src/**/*.spec.ts",
+        "{projectRoot}/scripts/**/*",
+        "{projectRoot}/package.json",
+        "{projectRoot}/tsdown.config.ts",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/tsconfig.build.json",
+        {
+          "externalDependencies": [
+            "tsdown",
+            "typescript"
+          ]
+        }
+      ]
+    },
+    "targets": {
+      "build": {
+        "cache": true,
+        "dependsOn": [
+          "^build"
+        ],
+        "inputs": [
+          "build",
+          "^build"
+        ],
+        "outputs": [
+          "{projectRoot}/dist"
+        ]
+      },
+      "typecheck": {
+        "cache": true,
+        "dependsOn": [
+          "^build"
+        ]
+      },
+      "test": {
+        "cache": true,
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "test:size": {
+        "cache": true,
+        "dependsOn": [
+          "build"
+        ],
+        "inputs": [
+          "build",
+          "{projectRoot}/.size-limit.json",
+          {
+            "externalDependencies": [
+              "size-limit",
+              "@size-limit/file",
+              "@size-limit/esbuild"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
