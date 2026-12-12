@@ -164,6 +164,34 @@ Anything SVG and CSS can do works here: transitions, hover states, filters.
 }
 ```
 
+### Rotate axis labels
+
+Long labels can fit better at an angle. Choose [SVG labels](../server-rendering/#svg-or-html-labels) so CSS rotates the text itself, and reserve space below the axis with `offset`:
+
+```ts
+import { barChart } from 'chartist';
+import 'chartist/styles.css';
+
+barChart(
+  '#rotated-labels',
+  { labels: ['January', 'February', 'March'], series: [[5, 3, 8]] },
+  { labels: 'svg', axisX: { offset: 60 } }
+);
+```
+
+Give your chart container the id `rotated-labels`, then scope the rotation to its horizontal text labels:
+
+```css
+#rotated-labels text.ct-label.ct-horizontal {
+  transform: rotate(-30deg);
+  transform-box: fill-box;
+  transform-origin: 100% 0;
+  text-anchor: end;
+}
+```
+
+`transform-box` makes the text's bounding box the reference for the rotation. The origin and `text-anchor` keep the end of each label beside its tick. Increase the axis offset for longer labels or a steeper angle.
+
 ## Colors for everyone
 
 The classic colors are kept for compatibility, and some of their pairs are hard to tell apart for people with color vision deficiencies. Chartist ships an opt-in palette checked for that, with light and dark variants:
