@@ -1,0 +1,12 @@
+/* @chartist-js/bubbles: styles for the bubbles layer. */
+
+/*
+ * Bubbles are filled with their series' color, a little see-through so
+ * overlapping bubbles stay readable.
+ */
+.ct-bubble {
+  fill: var(--ct-color, currentColor);
+  fill-opacity: var(--ct-bubble-opacity, 0.6);
+  stroke: var(--ct-color, currentColor);
+  stroke-width: var(--ct-bubble-stroke-width, 1px);
+}
