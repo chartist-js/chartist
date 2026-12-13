@@ -67,6 +67,11 @@ Axis types SHALL be created by factory functions (`stepAxis`, `autoScaleAxis`, `
 - **WHEN** a line chart with values 1 to 9 uses the default Y axis with `onlyInteger: true`
 - **THEN** the Y labels and grid positions are the same as those of 1.5 for the same data, options and size
 
+#### Scenario: Decimal range like the same range in whole numbers
+
+- **WHEN** an auto scale axis gets values from 0.3 to 0.9
+- **THEN** its ticks are those of values from 3 to 9 divided by 10, so float rounding error neither drops the 0.9 tick nor adds a 0.2 tick, unlike 1.5
+
 #### Scenario: Grid and label nodes
 
 - **WHEN** a `compose` listener observes a line chart
