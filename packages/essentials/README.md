@@ -246,9 +246,9 @@ The bubble's **area** is in proportion to the size: twice the size covers twice 
 | `minRadius`  | Smallest radius in px, so tiny bubbles stay visible (default 0); bubbles raised to it no longer follow their size |
 | `series`     | The series to draw, by name or index; default: all                                                                |
 | `x`, `y`     | The ids of the axes to draw on; default: the first of each                                                        |
-| `classNames` | `{ bubble }` replaces the class `ct-bubble`                                                                       |
+| `classNames` | `{ series, bubble }` replace the classes `ct-series` and `ct-bubble`                                              |
 
-Larger bubbles are drawn first, so smaller ones stay visible on top of them. That holds within a series: series are drawn in their order, so a large bubble of a later series can cover a small one of an earlier series. Each circle is a `circle.ct-bubble` with its series' color, a little see-through; `--ct-bubble-opacity` and `--ct-bubble-stroke-width` change that. In listeners and plugins, find the circles by the role `bubble`.
+Larger bubbles are drawn first, so smaller ones stay visible on top of them. That holds within a series: series are drawn in their order, so a large bubble of a later series can cover a small one of an earlier series. Each circle is a `circle.ct-bubble` in a series group (`g.ct-series.ct-series-a`). As on the line and bar layers, a series with its own `className` has it in place of the letter class, so it has one color across layers. A circle takes its series' color, a little see-through; `--ct-bubble-opacity` and `--ct-bubble-stroke-width` change that. In listeners and plugins, find the circles by the role `bubble`.
 
 The circles have no accessible name of their own. Describe the chart as a whole and put the exact values, with their sizes, in a table, as the [accessibility guide](https://chartist.dev/docs/accessibility/) shows. To give each bubble a tooltip that keyboard users reach too, add `tooltips({ roles: ['bubble'] })` from `@chartist-js/tooltips`.
 

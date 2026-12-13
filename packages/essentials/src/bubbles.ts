@@ -18,6 +18,11 @@ export interface BubbleItem {
 
 /** Replaces the classes of what the layer draws. */
 export interface BubbleClassNames {
+  /**
+   * The group of a series; default: `ct-series`. A series' own class, or
+   * else its letter class (`ct-series-a`, built on this class), follows it.
+   */
+  readonly series?: string;
   /** The circle of a value; default: `ct-bubble`. */
   readonly bubble?: string;
 }
@@ -55,7 +60,10 @@ export interface BubblesOptions {
   readonly classNames?: BubbleClassNames;
 }
 
-const DEFAULT_CLASS = 'ct-bubble';
+const CLASS_NAMES = {
+  series: 'ct-series',
+  bubble: 'ct-bubble'
+};
 
 /** The default size: a numeric meta, else a numeric `meta.size`. */
 function metaSize(meta: unknown): number | undefined {
@@ -86,7 +94,8 @@ interface Candidate {
 
 /**
  * Creates a layer that draws each value as a circle (`circle.ct-bubble`)
- * at its `{ x, y }` position, sized by a third value, so a chart shows
+ * in a series group (`g.ct-series.ct-series-a`, or the series' own class
+ * instead of the letter class) at its `{ x, y }` position, sized by a third value, so a chart shows
  * three numbers per value. Give each value its size in `meta`, as
  * `{ value: { x, y }, meta: { size } }`, or read it your own way with
  * `size`.
@@ -138,7 +147,8 @@ export function bubbles(options: BubblesOptions = {}): Layer {
     );
   }
   const readSize = options.size ?? ((item: BubbleItem) => metaSize(item.meta));
-  const bubbleClass = options.classNames?.bubble ?? DEFAULT_CLASS;
+  const seriesClass = options.classNames?.series ?? CLASS_NAMES.series;
+  const bubbleClass = options.classNames?.bubble ?? CLASS_NAMES.bubble;
 
   return {
     type: 'bubbles',
@@ -154,7 +164,8 @@ export function bubbles(options: BubblesOptions = {}): Layer {
       // First pass: every value with a position and a size, per series.
       const bySeries = normalized.series.map((values, local) => {
         const seriesIndex = seriesIndexes?.[local] ?? local;
-        const given = data.series[local]?.values ?? [];
+        const series = data.series[local];
+        const given = series?.values ?? [];
         const found: Candidate[] = [];
         values.forEach((value, valueIndex) => {
           if (
@@ -187,7 +198,7 @@ export function bubbles(options: BubblesOptions = {}): Layer {
             cy: area.y1 - y.project(value, valueIndex, values)
           });
         });
-        return { seriesIndex, found };
+        return { seriesIndex, series, found };
       });
 
       // The sizes are compared across all drawn series, so one size is one
@@ -199,11 +210,28 @@ export function bubbles(options: BubblesOptions = {}): Layer {
       const radiusOf = (size: number) =>
         Math.max(minRadius, maxRadius * Math.sqrt(size / largest));
 
-      return bySeries.map(({ seriesIndex, found }) => {
+      return bySeries.map(({ seriesIndex, series, found }) => {
+        // The series' own class wins over its letter class, as on the
+        // line and bar layers, so a series has one color across layers.
         let group = node(
           'g',
           {},
-          `ct-series ct-series-${alphaNumerate(seriesIndex)}`
+          `${seriesClass} ${
+            series?.className || `${seriesClass}-${alphaNumerate(seriesIndex)}`
+          }`,
+          {
+            role: 'series',
+            ctx: {
+              series: {
+                name: series?.name,
+                className: series?.className,
+                meta: series?.meta,
+                data: series?.values ?? []
+              },
+              seriesIndex,
+              meta: series?.meta
+            }
+          }
         );
         // Within the series, larger bubbles first, so smaller ones stay
         // visible on top of them.

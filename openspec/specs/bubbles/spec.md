@@ -8,7 +8,7 @@ Defines `bubbles()` in `@chartist-js/essentials`: a layer that draws each `{ x, 
 
 ### Requirement: Bubbles layer
 
-`bubbles(options)` SHALL return a layer for cartesian charts that draws, for each listed series, a `g` with the classes `ct-series` and the series' class (`ct-series-a`, `ct-series-b`, …), holding one SVG `circle` with the class `ct-bubble` per value that has a position and a size. The circle's center SHALL be the value's position on the layer's X and Y axes, in px in the SVG. The `classNames` option SHALL replace `bubble`. Each circle SHALL have the role `bubble`, declared for TypeScript in the essentials package, and a context with the series' index across layers, the value's index in its series, the value's `x` and `y`, its `meta`, its `size` and the circle's `radius` in px; its key SHALL follow the scene's keys for series nodes. The `series` option SHALL select series by index or name, which keep their chart-wide index, and `x` and `y` SHALL choose the axes, by default the first X and Y axis. The layer SHALL throw an error naming the layer when the chart has no X or no Y axis.
+`bubbles(options)` SHALL return a layer for cartesian charts that draws, for each listed series, a `g` with the role `series` and the classes `ct-series` and the series' own `className`, or, when it has none, its letter class (`ct-series-a`, `ct-series-b`, …) as the line and bar layers do, holding one SVG `circle` with the class `ct-bubble` per value that has a position and a size. The circle's center SHALL be the value's position on the layer's X and Y axes, in px in the SVG. The `classNames` option SHALL replace `series` (`ct-series`, which the letter class is built on) and `bubble`. Each circle SHALL have the role `bubble`, declared for TypeScript in the essentials package, and a context with the series' index across layers, the value's index in its series, the value's `x` and `y`, its `meta`, its `size` and the circle's `radius` in px; its key SHALL follow the scene's keys for series nodes. The `series` option SHALL select series by index or name, which keep their chart-wide index, and `x` and `y` SHALL choose the axes, by default the first X and Y axis. The layer SHALL throw an error naming the layer when the chart has no X or no Y axis.
 
 #### Scenario: A circle per value
 
@@ -24,6 +24,16 @@ Defines `bubbles()` in `@chartist-js/essentials`: a layer that draws each `{ x, 
 
 - **WHEN** `bubbles({ classNames: { bubble: 'dot' } })` draws a value
 - **THEN** its circle has the class `dot` and not `ct-bubble`
+
+#### Scenario: A series' own class
+
+- **WHEN** a chart has a series with `className: 'mine'` and a series without one
+- **THEN** the first series' group has the classes `ct-series` and `mine`, the second's `ct-series` and `ct-series-b`, and the group's context has the series' name and class name
+
+#### Scenario: Another series class
+
+- **WHEN** `bubbles({ classNames: { series: 'group' } })` draws a series with `className: 'mine'` and a second series without one
+- **THEN** the groups have the classes `group mine` and `group group-b`
 
 ### Requirement: Where a size comes from
 

@@ -177,6 +177,54 @@ describe('bubbles', () => {
     expect(nodes[0].classes).toEqual(['dot']);
   });
 
+  it('groups each series with its letter class by default', () => {
+    const result = runChart([bubbles()], axes, {
+      series: [[point(1, 1, 1)], [point(2, 2, 2)]]
+    });
+    const groups = findAll(result.scene, { role: 'series' });
+    expect(groups.map(group => group.classes)).toEqual([
+      ['ct-series', 'ct-series-a'],
+      ['ct-series', 'ct-series-b']
+    ]);
+    expect(groups.map(group => group.ctx.seriesIndex)).toEqual([0, 1]);
+  });
+
+  it("uses a series' own class instead of its letter class", () => {
+    const result = runChart([bubbles()], axes, {
+      series: [
+        { name: 'Mine', className: 'mine', data: [point(1, 1, 1)] },
+        { name: 'Plain', data: [point(2, 2, 2)] }
+      ]
+    });
+    const groups = findAll(result.scene, { role: 'series' });
+    expect(groups.map(group => group.classes)).toEqual([
+      ['ct-series', 'mine'],
+      ['ct-series', 'ct-series-b']
+    ]);
+    expect(groups[0].ctx.series).toMatchObject({
+      name: 'Mine',
+      className: 'mine'
+    });
+  });
+
+  it('replaces the series class with classNames.series', () => {
+    const result = runChart(
+      [bubbles({ classNames: { series: 'group' } })],
+      axes,
+      {
+        series: [
+          { className: 'mine', data: [point(1, 1, 1)] },
+          [point(2, 2, 2)]
+        ]
+      }
+    );
+    const groups = findAll(result.scene, { role: 'series' });
+    expect(groups.map(group => group.classes)).toEqual([
+      ['group', 'mine'],
+      ['group', 'group-b']
+    ]);
+  });
+
   it('rejects radii that make no sense', () => {
     expect(() => bubbles({ minRadius: -1 })).toThrow(/minRadius/);
     expect(() => bubbles({ maxRadius: 0 })).toThrow(/maxRadius/);

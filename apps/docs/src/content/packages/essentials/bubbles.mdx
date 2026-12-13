@@ -46,7 +46,7 @@ A tiny bubble can shrink to a dot. `minRadius` is a floor: a bubble that would b
 | `minRadius`  | The smallest radius in px (0 by default, so every area stays in proportion) |
 | `series`     | The series to draw, by name or index; by default all of them                |
 | `x`, `y`     | The ids of the axes to draw on, in a composed chart                         |
-| `classNames` | `{ bubble }` replaces the class `ct-bubble`                                 |
+| `classNames` | `{ series, bubble }` replace the classes `ct-series` and `ct-bubble`        |
 
 ## Several series
 
@@ -71,7 +71,7 @@ A bubble is filled with its series' color, a little see-through, so overlapping 
 }
 ```
 
-The markup is one `circle.ct-bubble` per value, in a `g` with its series' class. In listeners and plugins, find the circles by the role `bubble`, as in [events and plugins](../../../docs/events-and-plugins/). Its context has the series and value index, the value's `x` and `y`, its `meta`, its `size` and the `radius` in px. Importing `@chartist-js/essentials` declares the role, so TypeScript knows the context.
+The markup is one `circle.ct-bubble` per value, in a series group (`g.ct-series.ct-series-a`). As on the line and bar layers, a series with its own `className` has it in place of the letter class, so it has the same color in every layer. In listeners and plugins, find the circles by the role `bubble`, as in [events and plugins](../../../docs/events-and-plugins/). Its context has the series and value index, the value's `x` and `y`, its `meta`, its `size` and the `radius` in px. Importing `@chartist-js/essentials` declares the role, so TypeScript knows the context.
 
 ## Accessibility
 
