@@ -50,6 +50,24 @@ describe('Core', () => {
         ]);
       });
 
+      it('compares retained x values when filling holes', () => {
+        const values = makeValues([1, undefined, 2, undefined, 3]);
+        const coords = [2, 1, 0, 0, 1, 2, 5, 0, 3, 3];
+
+        expect(
+          splitIntoSegments(coords, values, {
+            fillHoles: true,
+            increasingX: true
+          })
+        ).toEqual([
+          { pathCoordinates: [2, 1], valueData: [values[0]] },
+          {
+            pathCoordinates: [1, 2, 3, 3],
+            valueData: [values[2], values[4]]
+          }
+        ]);
+      });
+
       it('should respect increasingX option', () => {
         const coords = [1, 2, 3, 4, 5, 6, 5, 6, 7, 8, 1, 2];
         const values = makeValues([1, 2, 3, 4, 5, 6]);

@@ -40,6 +40,7 @@ export function splitIntoSegments(
 
   const segments: Segment[] = [];
   let hole = true;
+  let previousX: number | undefined;
 
   for (let i = 0; i < pathCoordinates.length; i += 2) {
     // If this value is a "hole" we set the hole flag
@@ -51,8 +52,8 @@ export function splitIntoSegments(
     } else {
       if (
         finalOptions.increasingX &&
-        i >= 2 &&
-        pathCoordinates[i] <= pathCoordinates[i - 2]
+        previousX !== undefined &&
+        pathCoordinates[i] <= previousX
       ) {
         // X is not increasing, so we need to make sure we start a new segment
         hole = true;
@@ -67,6 +68,8 @@ export function splitIntoSegments(
         // As we have a valid value now, we are not in a "hole" anymore
         hole = false;
       }
+
+      previousX = pathCoordinates[i];
 
       // Add to the segment pathCoordinates and valueData
       segments[segments.length - 1].pathCoordinates.push(
