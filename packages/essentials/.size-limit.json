@@ -8,6 +8,14 @@
     "gzip": true
   },
   {
+    "name": "import { bubbles } (tree-shaken, without chartist)",
+    "path": "dist/index.js",
+    "import": "{ bubbles }",
+    "ignore": ["chartist"],
+    "limit": "1 kB",
+    "gzip": true
+  },
+  {
     "name": "import { legend } (tree-shaken, without chartist)",
     "path": "dist/index.js",
     "import": "{ legend }",
