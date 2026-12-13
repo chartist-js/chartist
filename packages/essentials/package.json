@@ -2,7 +2,7 @@
   "name": "@chartist-js/essentials",
   "type": "module",
   "version": "2.4.0",
-  "description": "The Chartist additions people ask for most: axis titles, target and trend lines, value labels, a legend and a log axis",
+  "description": "The Chartist additions people ask for most: axis titles, target and trend lines, value labels, a legend, bubbles and a log axis",
   "author": "Gion Kunz",
   "homepage": "https://chartist.dev/packages/essentials/",
   "license": "MIT OR WTFPL",
@@ -22,6 +22,7 @@
     "trend line",
     "value labels",
     "legend",
+    "bubbles",
     "log axis",
     "layers"
   ],

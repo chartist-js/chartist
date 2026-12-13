@@ -84,6 +84,25 @@ export interface TrendLineContext {
   readonly y2: number;
 }
 
+/**
+ * The context of a `bubble` node: one value of a `bubbles()` layer, its
+ * size and the radius it is drawn with.
+ */
+export interface BubbleContext {
+  /** The series' index in the chart's data, across layers. */
+  readonly seriesIndex: number;
+  /** The value's index in its series, from 0. */
+  readonly valueIndex: number;
+  /** The value's position, in the axes' values. */
+  readonly value: { readonly x: number; readonly y: number };
+  /** The value's `meta`, if it has one. */
+  readonly meta: unknown;
+  /** The size the radius stands for. */
+  readonly size: number;
+  /** The bubble's radius in px. */
+  readonly radius: number;
+}
+
 declare module 'chartist' {
   interface NodeRoles {
     /**
@@ -91,6 +110,11 @@ declare module 'chartist' {
      * (class `ct-target-line`).
      */
     targetLine: { ctx: TargetLineContext; attrs: LineAttrs };
+    /** A value of a `bubbles()` layer: a `circle` (class `ct-bubble`). */
+    bubble: {
+      ctx: BubbleContext;
+      attrs: { readonly cx: number; readonly cy: number; readonly r: number };
+    };
     /** A target line's label: SVG `text` (class `ct-target-label`). */
     targetLabel: { ctx: TargetLabelContext; attrs: TextAttrs };
     /**

@@ -1,6 +1,7 @@
 {
   "runtime": [
     "axisTitle",
+    "bubbles",
     "legend",
     "logAxis",
     "targetLine",
@@ -10,6 +11,10 @@
   "types": [
     "AxisTitleOptions",
     "BarLabelPosition",
+    "BubbleClassNames",
+    "BubbleContext",
+    "BubbleItem",
+    "BubblesOptions",
     "LegendItemContext",
     "LegendOptions",
     "LogAxisOptions",

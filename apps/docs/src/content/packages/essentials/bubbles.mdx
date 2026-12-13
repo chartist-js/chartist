@@ -1,0 +1,85 @@
+---
+title: Bubbles
+description: Show a third number per value with bubbles(). Each value is a circle at its position, with an area in proportion to its size.
+order: 6
+---
+
+import LiveExample from '../../../components/LiveExample.astro';
+
+A point has two numbers, its X and its Y. A third, such as how many people live in a city or how much a shop sells, needs another cue. `bubbles()` draws each value as a circle at its position and sizes it by that third number. It comes from `@chartist-js/essentials`, with its stylesheet after Chartist's:
+
+```ts
+import 'chartist/styles.css';
+import '@chartist-js/essentials/styles.css';
+```
+
+## Bubbles on a scale
+
+Bubbles sit by their real X, so the chart needs a scale X axis, and you hide the chart's own line and points. Give each value its size in `meta`:
+
+<LiveExample
+  title='Cities by size and rent'
+  label='Bubble chart of five cities: population on the X axis, average rent on the Y axis, and a bubble per city sized by its yearly visitors'
+  example='bubbles/cities'
+/>
+
+A value is `{ value: { x, y }, meta: { size } }`. A numeric `meta` works too, and `size` reads the size your own way, for data that keeps it elsewhere:
+
+```ts
+import { bubbles } from '@chartist-js/essentials';
+
+bubbles({ size: ({ meta }) => (meta as { visitors: number }).visitors });
+```
+
+Values without a size, or with a size of 0 or less, are left out.
+
+## Area, not radius
+
+Readers judge a bubble by the area it covers, so the area is in proportion to the size: a bubble with twice the size covers twice the area. The largest size gets `maxRadius`, and the others get the radius that keeps their area in proportion.
+
+A tiny bubble can shrink to a dot. `minRadius` is a floor: a bubble that would be smaller is raised to it, and no longer follows its size.
+
+| Option       | What it does                                                                |
+| ------------ | --------------------------------------------------------------------------- |
+| `size`       | Returns a value's size; by default a numeric `meta`, else `meta.size`       |
+| `maxRadius`  | The radius in px of the largest bubble (24 by default)                      |
+| `minRadius`  | The smallest radius in px (0 by default, so every area stays in proportion) |
+| `series`     | The series to draw, by name or index; by default all of them                |
+| `x`, `y`     | The ids of the axes to draw on, in a composed chart                         |
+| `classNames` | `{ series, bubble }` replace the classes `ct-series` and `ct-bubble`        |
+
+## Several series
+
+Sizes are compared across all the series, so one size is one radius whichever series it is in. Each series gets its own color from the stylesheet, and a [legend](../legend/) names them:
+
+<LiveExample
+  title='Bakeries and cafes'
+  label='Bubble chart of six shops in two series, bakeries and cafes: months open on the X axis, monthly sales on the Y axis, a bubble sized by customers per day, and a legend naming both series'
+  example='bubbles/two-series'
+/>
+
+Larger bubbles are drawn first, so a small bubble stays visible on top of a large one. That holds within a series. The series are drawn in their order, so a large bubble of a later series can cover a small bubble of an earlier series. If that hides data, use `series` to draw the series in separate `bubbles()` layers in the order you want, or give the bubbles some see-through with `--ct-bubble-opacity`.
+
+## Styling
+
+A bubble is filled with its series' color, a little see-through, so overlapping bubbles stay readable. Change it with custom properties:
+
+```css
+.ct-chart {
+  --ct-bubble-opacity: 0.4;
+  --ct-bubble-stroke-width: 2px;
+}
+```
+
+The markup is one `circle.ct-bubble` per value, in a series group (`g.ct-series.ct-series-a`). As on the line and bar layers, a series with its own `className` has it in place of the letter class, so it has the same color in every layer. In listeners and plugins, find the circles by the role `bubble`, as in [events and plugins](../../../docs/events-and-plugins/). Its context has the series and value index, the value's `x` and `y`, its `meta`, its `size` and the `radius` in px. Importing `@chartist-js/essentials` declares the role, so TypeScript knows the context.
+
+## Accessibility
+
+The circles have no accessible name of their own. Describe the chart as a whole and put the exact values, with their sizes, in a table, as the [accessibility guide](../../../docs/accessibility/) shows. To give each bubble a tooltip that keyboard users reach too, add the [tooltips plugin](../../tooltips/) with the bubbles' role:
+
+```ts
+import { tooltips } from '@chartist-js/tooltips';
+
+// In the chart's options:
+const plugins = [tooltips({ roles: ['bubble'] })];
+```

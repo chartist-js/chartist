@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { barChartConfig, findAll, lineChartConfig, toScene } from 'chartist';
 import { applyStyles } from 'chartist/server';
-import { targetLine, trendLine, valueLabels } from '../src/index.ts';
+import { bubbles, targetLine, trendLine, valueLabels } from '../src/index.ts';
 
 const require = createRequire(import.meta.url);
 // The built stylesheets; `test` depends on `build`.
@@ -190,5 +190,31 @@ describe('stylesheet', () => {
     expect(findAll(outside, { role: 'valueLabel' })[0].attrs.fill).toBe(
       '#d70206'
     );
+  });
+
+  it('styles bubbles in their series color, a little see-through', () => {
+    const value = (x: number, y: number, size: number) => ({
+      value: { x, y },
+      meta: { size }
+    });
+    const scene = toScene(
+      lineChartConfig(
+        { series: [[value(1, 2, 5), value(2, 4, 20)], [value(3, 1, 9)]] },
+        {
+          showLine: false,
+          showPoint: false,
+          layers: { above: [bubbles()] }
+        }
+      ),
+      { width: 600, height: 300 }
+    );
+    const styled = applyStyles(scene, [core, css]);
+    const nodes = findAll(styled, { role: 'bubble' });
+    expect(nodes).toHaveLength(3);
+    const first = nodes.find(node => node.ctx.seriesIndex === 0)!;
+    const second = nodes.find(node => node.ctx.seriesIndex === 1)!;
+    expect(first.attrs).toMatchObject({ fill: '#d70206' });
+    expect(second.attrs.fill).not.toBe(first.attrs.fill);
+    expect(first.attrs['fill-opacity']).toBe('0.6');
   });
 });

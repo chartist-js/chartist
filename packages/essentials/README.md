@@ -2,7 +2,7 @@
 
 The Chartist additions people ask for most, as layers you add to a chart. They're kept out of the core, so charts that don't use them stay small, and they're made and released together with Chartist.
 
-It holds `axisTitle()`, `targetLine()`, `trendLine()`, `valueLabels()`, `legend()` and `logAxis()` today. More layers and axes follow.
+It holds `axisTitle()`, `targetLine()`, `trendLine()`, `valueLabels()`, `legend()`, `bubbles()` and `logAxis()` today. More layers and axes follow.
 
 ## Install
 
@@ -210,6 +210,47 @@ lineChart(
 | `classNames` | `{ legend, item, marker, label }` replace the classes `ct-legend`, `ct-legend-item`, `ct-legend-marker`, `ct-legend-label` |
 
 Series without a name are left out. In a pie chart, the legend lists the slices by their labels. On the top and bottom, the entries wrap into rows as wide as the drawing area; on the left and right, they stand in a column, which doesn't wrap, so a long legend fits better on the top or bottom. In a composed chart it lists every series, whichever layer and axis draws it. The names look like the axis labels until you set `--ct-legend-label-color` or `--ct-legend-label-size`; the markers take their series' `--ct-color`.
+
+## Bubbles
+
+`bubbles()` draws each `{ x, y }` value as a circle sized by a third value, so a chart shows three numbers per value. Give each value its size in `meta`, or read it your own way with `size`. Put it in a line chart with a scale X axis, and hide the chart's own line and points:
+
+```ts
+import { autoScaleAxis, lineChart } from 'chartist';
+import { bubbles } from '@chartist-js/essentials';
+
+// A value is { value: { x, y }, meta: { size } }.
+const city = (x: number, y: number, size: number) => ({
+  value: { x, y },
+  meta: { size }
+});
+
+lineChart(
+  '#chart',
+  { series: [[city(1, 5, 120), city(2, 8, 40), city(4, 3, 300)]] },
+  {
+    showLine: false,
+    showPoint: false,
+    axisX: { type: autoScaleAxis() },
+    layers: { above: [bubbles()] }
+  }
+);
+```
+
+The bubble's **area** is in proportion to the size: twice the size covers twice the area. The largest size gets `maxRadius`, and sizes are compared across all the drawn series. Values without a size, or with a size of 0 or less, are left out.
+
+| Option       | What it does                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `size`       | Returns a value's size; default: a numeric `meta`, else `meta.size`                                               |
+| `maxRadius`  | Radius in px of the largest bubble (default 24)                                                                   |
+| `minRadius`  | Smallest radius in px, so tiny bubbles stay visible (default 0); bubbles raised to it no longer follow their size |
+| `series`     | The series to draw, by name or index; default: all                                                                |
+| `x`, `y`     | The ids of the axes to draw on; default: the first of each                                                        |
+| `classNames` | `{ series, bubble }` replace the classes `ct-series` and `ct-bubble`                                              |
+
+Larger bubbles are drawn first, so smaller ones stay visible on top of them. That holds within a series: series are drawn in their order, so a large bubble of a later series can cover a small one of an earlier series. Each circle is a `circle.ct-bubble` in a series group (`g.ct-series.ct-series-a`). As on the line and bar layers, a series with its own `className` has it in place of the letter class, so it has one color across layers. A circle takes its series' color, a little see-through; `--ct-bubble-opacity` and `--ct-bubble-stroke-width` change that. In listeners and plugins, find the circles by the role `bubble`.
+
+The circles have no accessible name of their own. Describe the chart as a whole and put the exact values, with their sizes, in a table, as the [accessibility guide](https://chartist.dev/docs/accessibility/) shows. To give each bubble a tooltip that keyboard users reach too, add `tooltips({ roles: ['bubble'] })` from `@chartist-js/tooltips`.
 
 ## Log axis
 
