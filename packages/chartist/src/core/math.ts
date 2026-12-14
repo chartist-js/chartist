@@ -13,11 +13,13 @@ export function orderOfMagnitude(value: number) {
   const abs = Math.abs(value);
   const oom = Math.floor(Math.log10(abs));
   // The logarithm can land a hair off a whole number at a power of ten
-  // (Math.log(1000) / Math.LN10 is 2.9999999999999996), so check it.
-  if (Math.pow(10, oom + 1) <= abs) {
+  // (Math.log(1000) / Math.LN10 is 2.9999999999999996), so check it against
+  // the powers of ten around it. Number('1e-20') is the closest float to the
+  // power, like the literal; Math.pow(10, -20) can be one float off it.
+  if (Number(`1e${oom + 1}`) <= abs) {
     return oom + 1;
   }
-  return Math.pow(10, oom) > abs ? oom - 1 : oom;
+  return Number(`1e${oom}`) > abs ? oom - 1 : oom;
 }
 
 /**
