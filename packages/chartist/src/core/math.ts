@@ -10,16 +10,9 @@ export const EPSILON = 2.221e-16;
  * @return The order of magnitude
  */
 export function orderOfMagnitude(value: number) {
-  const abs = Math.abs(value);
-  const oom = Math.floor(Math.log10(abs));
-  // The logarithm can land a hair off a whole number at a power of ten
-  // (Math.log(1000) / Math.LN10 is 2.9999999999999996), so check it against
-  // the powers of ten around it. Number('1e-20') is the closest float to the
-  // power, like the literal; Math.pow(10, -20) can be one float off it.
-  if (Number(`1e${oom + 1}`) <= abs) {
-    return oom + 1;
-  }
-  return Number(`1e${oom}`) > abs ? oom - 1 : oom;
+  // The exponent of the shortest decimal form is exact; the logarithm is not:
+  // Math.log(1000) / Math.LN10 is 2.9999999999999996, which floors to 2.
+  return value ? +Math.abs(value).toExponential().split('e')[1] : -Infinity;
 }
 
 /**
