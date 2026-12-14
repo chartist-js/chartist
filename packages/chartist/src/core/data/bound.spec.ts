@@ -10,6 +10,15 @@ describe('Core', () => {
         ).not.toThrow();
       });
 
+      it('steps evenly to a range that is a power of ten', () => {
+        // a range of 1000 starts the step search from 1000, not 100
+        const bounds = getBounds(100, { high: 1000, low: 0 }, 20, false);
+        expect(bounds.values).toEqual([0, 250, 500, 750, 1000]);
+        expect(getBounds(100, { high: 1e6, low: 0 }, 20, false).values).toEqual(
+          [0, 250000, 500000, 750000, 1000000]
+        );
+      });
+
       it('should return 10 steps', () => {
         const bounds = getBounds(100, { high: 10, low: 1 }, 10, false);
         expect(bounds.min).toBe(1);

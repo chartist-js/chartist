@@ -10,7 +10,14 @@ export const EPSILON = 2.221e-16;
  * @return The order of magnitude
  */
 export function orderOfMagnitude(value: number) {
-  return Math.floor(Math.log(Math.abs(value)) / Math.LN10);
+  const abs = Math.abs(value);
+  const oom = Math.floor(Math.log10(abs));
+  // The logarithm can land a hair off a whole number at a power of ten
+  // (Math.log(1000) / Math.LN10 is 2.9999999999999996), so check it.
+  if (Math.pow(10, oom + 1) <= abs) {
+    return oom + 1;
+  }
+  return Math.pow(10, oom) > abs ? oom - 1 : oom;
 }
 
 /**
