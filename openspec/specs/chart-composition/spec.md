@@ -72,6 +72,11 @@ Axis types SHALL be created by factory functions (`stepAxis`, `autoScaleAxis`, `
 - **WHEN** an auto scale axis gets values from 0.3 to 0.9
 - **THEN** its ticks are those of values from 3 to 9 divided by 10, so float rounding error neither drops the 0.9 tick nor adds a 0.2 tick, unlike 1.5
 
+#### Scenario: Power of ten range like its neighbours
+
+- **WHEN** an auto scale axis gets values from 0 to 1000 (or 0 to 1e6)
+- **THEN** its step search starts from 1000 (or 1e6), the order of magnitude of the range, so the ticks divide the range evenly instead of starting from a step 10 times smaller because `Math.log(1000) / Math.LN10` is just under 3, unlike 1.5
+
 #### Scenario: Grid and label nodes
 
 - **WHEN** a `compose` listener observes a line chart

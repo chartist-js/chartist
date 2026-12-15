@@ -10,7 +10,9 @@ export const EPSILON = 2.221e-16;
  * @return The order of magnitude
  */
 export function orderOfMagnitude(value: number) {
-  return Math.floor(Math.log(Math.abs(value)) / Math.LN10);
+  // The exponent of the shortest decimal form is exact; the logarithm is not:
+  // Math.log(1000) / Math.LN10 is 2.9999999999999996, which floors to 2.
+  return value ? +Math.abs(value).toExponential().split('e')[1] : -Infinity;
 }
 
 /**
