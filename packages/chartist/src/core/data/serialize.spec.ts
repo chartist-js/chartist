@@ -13,6 +13,11 @@ describe('Core', () => {
         expect(input).toMatch(deserialize(serialize(input)));
       });
 
+      it('should preserve literal entities alongside special characters', () => {
+        const input = { label: '&lt;tag&gt; <tag> &quot; &#039; &amp;' };
+        expect(deserialize(serialize(input))).toEqual(input);
+      });
+
       it('should serialize and deserialize numbers', () => {
         const input = 12345.6789;
         expect(input).toEqual(deserialize(serialize(input)));
