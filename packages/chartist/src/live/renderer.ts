@@ -10,7 +10,7 @@ import { adoptMarkup } from './adopt';
 import { matchScenes, valueKeyOf } from './diff';
 import type { LiveDomRendererOptions } from './types';
 
-/** Sets the text of a childless element, keeping elements a listener added. */
+/** Sets the element's own text, keeping child elements and their listeners. */
 function setText(element: Element, content: string | undefined) {
   const text = Array.from(element.childNodes).find(
     child => child.nodeType === 3
@@ -51,7 +51,7 @@ function patchElement(element: Element, previous: SceneNode, next: SceneNode) {
   if (added.length) {
     element.classList.add(...added);
   }
-  if (!next.children.length && previous.content !== next.content) {
+  if (previous.content !== next.content) {
     setText(element, next.content);
   }
 }
