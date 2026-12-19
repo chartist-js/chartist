@@ -49,17 +49,6 @@ function readMarker(svg: Element): Marker | undefined {
   return undefined;
 }
 
-const elementChildren = (element: Element) =>
-  Array.from(element.childNodes).filter(
-    (child): child is Element => child.nodeType === 1
-  );
-
-const ownText = (element: Element) =>
-  Array.from(element.childNodes)
-    .filter(child => child.nodeType === 3)
-    .map(child => child.nodeValue)
-    .join('');
-
 /** The namespace and local name a scene attribute is set with. */
 function qualified(name: string) {
   const separator = name.indexOf(':');
@@ -139,7 +128,10 @@ export function adoptSvg(
         `${path}: expected <${current.name}>, found <${element.localName}>${element.namespaceURI === namespace ? '' : ` in ${element.namespaceURI}`}`
       );
     }
-    const children = elementChildren(element);
+    const nodes = Array.from(element.childNodes);
+    const children = nodes.filter(
+      (child): child is Element => child.nodeType === 1
+    );
     if (children.length !== current.children.length) {
       throw new Mismatch(
         `${path}: expected ${current.children.length} child elements, found ${children.length}`
@@ -195,12 +187,21 @@ export function adoptSvg(
         element.removeAttribute('class');
       }
     }
-    if (
-      !current.children.length &&
-      (current.content ?? '') !== ownText(element)
-    ) {
+    // A fresh render puts the element's own text before its children.
+    const text = nodes.filter(child => child.nodeType === 3);
+    const matches = current.content
+      ? text.length === 1 &&
+        text[0] === element.firstChild &&
+        text[0].nodeValue === current.content
+      : text.length === 0;
+    if (!matches) {
       repaired++;
-      element.textContent = current.content ?? '';
+      for (const child of text) {
+        child.remove();
+      }
+      if (current.content) {
+        element.prepend(current.content);
+      }
     }
     const inner = html || current.name === 'foreignObject';
     current.children.forEach((child, index) =>

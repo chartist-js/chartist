@@ -4,6 +4,7 @@ import {
   barChartConfig,
   lineChart,
   lineChartConfig,
+  node,
   pieChart,
   pieChartConfig,
   type ChartHandle,
@@ -12,6 +13,7 @@ import {
   type Renderer
 } from '../index';
 import { renderForHydration } from '../server';
+import { adoptSvg } from './adopt';
 import { liveDomRenderer } from './renderer';
 
 const CT = 'http://gionkunz.github.com/chartist-js/ct';
@@ -109,6 +111,25 @@ afterEach(() => {
 });
 
 describe('live/liveDomRenderer: taking server markup over', () => {
+  it.each([
+    '42<tspan> kg</tspan>',
+    '5<tspan> kg</tspan>7',
+    '<tspan> kg</tspan>57'
+  ])('repairs the text in %s and keeps the tspan', markup => {
+    const el = container(`<svg><text>${markup}</text></svg>`);
+    const svg = el.querySelector('svg')!;
+    const unit = svg.querySelector('tspan');
+    const scene = node('svg').append(
+      node('text').text('57').append(node('tspan').text(' kg'))
+    );
+
+    const result = adoptSvg(scene, svg, false);
+    expect(svg.textContent).toBe('57 kg');
+    expect(svg.querySelector('tspan')).toBe(unit);
+    expect(result?.repaired).toBe(1);
+    expect(adoptSvg(scene, svg, false)?.repaired).toBe(0);
+  });
+
   it.each(Object.keys(charts) as (keyof typeof charts)[])(
     'keeps the elements of a %s chart and mounts once, with nothing repaired',
     kind => {

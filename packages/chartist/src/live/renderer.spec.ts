@@ -250,6 +250,33 @@ describe('live/liveDomRenderer', () => {
     expect(patched.elementOf(second.children[0])).toBe(label);
   });
 
+  it('updates, clears and restores the text before a tspan', () => {
+    const renderer = liveDomRenderer();
+    const element = container();
+    const scene = (value: string) =>
+      node('svg').append(
+        node('text').text(value).append(node('tspan').text(' kg'))
+      );
+    let previousScene = scene('42');
+    let previous = renderer.render(previousScene, element);
+    const unit = previous.svg.querySelector('tspan');
+
+    for (const value of ['57', '', '63']) {
+      const next = scene(value);
+      previous = renderer.render(next, element, {
+        previous,
+        previousScene,
+        cause: 'update',
+        labels: [],
+        previousLabels: [],
+        keyframes: () => undefined
+      });
+      previousScene = next;
+      expect(previous.svg.textContent).toBe(`${value} kg`);
+      expect(previous.svg.querySelector('tspan')).toBe(unit);
+    }
+  });
+
   it('passes one update for a changed bar to mount', () => {
     const element = container();
     const events: MountEvent[] = [];
