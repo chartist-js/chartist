@@ -178,7 +178,7 @@ export function fixedScaleAxis(): AxisFactory {
       const divisor = options.divisor || 1;
       // `divisor` parts have `divisor + 1` ends, `high` included (#1022).
       const ticks = (
-        options.ticks ||
+        options.ticks?.slice() ||
         times(
           divisor + 1,
           index =>
