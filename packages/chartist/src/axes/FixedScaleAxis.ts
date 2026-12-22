@@ -29,7 +29,7 @@ export class FixedScaleAxis extends Axis {
     const divisor = options.divisor || 1;
     // `divisor` parts have `divisor + 1` ends, `high` included (#1022).
     const ticks = (
-      options.ticks ||
+      options.ticks?.slice() ||
       times(
         divisor + 1,
         index => highLow.low + ((highLow.high - highLow.low) / divisor) * index

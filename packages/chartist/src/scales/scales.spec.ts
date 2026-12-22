@@ -156,6 +156,22 @@ describe('scales/factories match the 1.x axis classes', () => {
     compare(FixedScaleAxis, fixedScaleAxis(), 'y', options as AxisOptions);
   });
 
+  it.each([fixedScaleAxis(), legacyAxis(FixedScaleAxis)])(
+    '$kind sorts fixed ticks without changing the supplied array',
+    factory => {
+      const ticks = [10, 0, 5];
+      const axis = factory.create({
+        dimension: 'x',
+        series,
+        labels: [],
+        area,
+        options: { ticks }
+      });
+      expect(axis.ticks).toEqual([0, 5, 10]);
+      expect(ticks).toEqual([10, 0, 5]);
+    }
+  );
+
   it('legacyAxis wraps the 1.x classes and custom subclasses', () => {
     for (const LegacyClass of [StepAxis, AutoScaleAxis, FixedScaleAxis]) {
       expect(isLegacyAxisClass(LegacyClass)).toBe(true);
