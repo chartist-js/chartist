@@ -47,10 +47,9 @@ export function deserialize(data: unknown) {
     return NaN;
   }
 
-  data = Object.keys(escapingMap).reduce(
-    (result, key) => result.replaceAll(escapingMap[key], key),
-    data
-  );
+  data = Object.keys(escapingMap)
+    .reverse()
+    .reduce((result, key) => result.replaceAll(escapingMap[key], key), data);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let parsedData: any = data;
