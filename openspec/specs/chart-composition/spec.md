@@ -77,6 +77,11 @@ Axis types SHALL be created by factory functions (`stepAxis`, `autoScaleAxis`, `
 - **WHEN** an auto scale axis gets values from 0 to 1000 (or 0 to 1e6)
 - **THEN** its step search starts from 1000 (or 1e6), the order of magnitude of the range, so the ticks divide the range evenly instead of starting from a step 10 times smaller because `Math.log(1000) / Math.LN10` is just under 3, unlike 1.5
 
+#### Scenario: Whole numbers for a range below 1
+
+- **WHEN** an auto scale axis with `onlyInteger: true` gets values from 2.6 to 3.2
+- **THEN** its ticks are 2, 3 and 4, since its step is never below 1, unlike 1.5, which has a single tick at 2.6
+
 #### Scenario: Grid and label nodes
 
 - **WHEN** a `compose` listener observes a line chart

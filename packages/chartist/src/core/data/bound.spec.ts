@@ -75,6 +75,19 @@ describe('Core', () => {
         expect(bounds.values).toEqual([1, 2, 3]);
       });
 
+      it.each([
+        [2.6, 3.2, [2, 3, 4]],
+        [0.1, 0.9, [0, 1]],
+        [-0.4, 0, [-1, 0]],
+        [999.5, 1000, [999, 1000]]
+      ])(
+        'should return integers only for a range below 1 (%s to %s)',
+        (low, high, values) => {
+          const bounds = getBounds(100, { high, low }, 20, true);
+          expect(bounds.values).toEqual(values);
+        }
+      );
+
       it('should return neg and pos values', () => {
         const bounds = getBounds(100, { high: 1.9, low: -0.9 }, 20, false);
         expect(bounds.min).toBe(-1);

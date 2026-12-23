@@ -36,7 +36,9 @@ export function getBounds(
 
   bounds.valueRange = bounds.high - bounds.low;
   bounds.oom = orderOfMagnitude(bounds.valueRange);
-  bounds.step = Math.pow(10, bounds.oom);
+  // Whole-number ticks need a step of at least 1, also for a range below 1:
+  // from a step of 0.1, values from 2.6 to 3.2 would get the tick 2.6.
+  bounds.step = Math.max(Math.pow(10, bounds.oom), onlyInteger ? 1 : 0);
   // A quotient a tiny part of a step off a whole number is that number:
   // 0.3 / 0.1 is 2.9999999999999996, which would floor to 2.
   bounds.min = Math.floor(bounds.low / bounds.step + 1e-9) * bounds.step;
