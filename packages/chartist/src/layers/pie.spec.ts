@@ -162,6 +162,47 @@ describe('layers/pie', () => {
     expect(first.ctx?.center).toEqual({ x: 100, y: 100 });
   });
 
+  describe('the start angle', () => {
+    const paths = (series: number[], options: PieLayerOptions) =>
+      findAll(scene(series, options), { role: 'slice' }).map(
+        slice => slice.attrs.d
+      );
+
+    it('draws every slice from a negative angle', () => {
+      expect(paths([1, 1, 1, 1], { startAngle: -90 })).toEqual([
+        'M100,0A100,100,0,0,0,0,100L100,100Z',
+        'M200,100A100,100,0,0,0,99.651,0.001L100,100Z',
+        'M100,200A100,100,0,0,0,199.999,99.651L100,100Z',
+        'M0,100A100,100,0,0,0,100.349,199.999L100,100Z'
+      ]);
+    });
+
+    it.each([-90, -200, -400])(
+      'draws %s° like the same angle a turn or two later',
+      startAngle => {
+        for (const donut of [false, true]) {
+          expect(paths([3, 1, 2], { donut, startAngle, total: 9 })).toEqual(
+            paths([3, 1, 2], { donut, startAngle: startAngle + 720, total: 9 })
+          );
+        }
+      }
+    );
+
+    it.each([-90, 0, 90, 270])('draws no slices for zeros from %s°', angle => {
+      const slices = findAll(scene([0, 0], { startAngle: angle }), {
+        role: 'slice'
+      });
+      expect(slices).toHaveLength(2);
+      for (const { attrs, ctx } of slices) {
+        expect(ctx).toMatchObject({ startAngle: angle, endAngle: angle });
+        const [, from, to] = /^M(.+?)A100,100,0,0,0,(.+?)L/.exec(
+          String(attrs.d)
+        )!;
+        expect(to).toBe(from);
+      }
+    });
+  });
+
   it('donut widths in px and percent shrink the radius by half the width', () => {
     expect(
       findAll(scene([1], { donut: true, donutWidth: 20 }), { role: 'slice' })[0]
