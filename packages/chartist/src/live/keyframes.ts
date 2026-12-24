@@ -309,29 +309,40 @@ const angleOf = (center: Point, point: Point) =>
 
 type SliceNode = Extract<SceneNode, { role: 'slice' }>;
 
+const isPie = ({ attrs }: SliceNode) => String(attrs.d).endsWith('Z');
+
+/** The slice's overlap with the one before it in degrees, from its path. */
+function overlapOf(slice: SliceNode): number {
+  const { center, radius, startAngle, path } = slice.ctx;
+  if (radius === 0) {
+    return 0;
+  }
+  const commands = path.pathElements;
+  const delta =
+    startAngle - angleOf(center, commands[commands.length - 1 - +isPie(slice)]);
+  return (((delta % 360) + 540) % 360) - 180;
+}
+
 /**
  * A slice at interpolated angles, center and radius, drawn in the pie
  * layer's command layout: from its end around to its start, to the center
- * for a pie. The slice's overlap with the one before it is read from its
- * path.
+ * for a pie. Its overlap with the slice before it is interpolated too.
  */
 function sliceKeyframes(
   previous: SliceNode,
   next: SliceNode,
   progress: readonly number[]
 ): Keyframes {
-  const { center, radius, startAngle, endAngle, path } = next.ctx;
-  const pie = String(next.attrs.d).endsWith('Z');
-  const commands = path.pathElements;
-  const delta =
-    startAngle - angleOf(center, commands[commands.length - 1 - +pie]);
-  const overlap = (((delta % 360) + 540) % 360) - 180;
+  const { center, radius, startAngle, endAngle } = next.ctx;
+  const pie = isPie(next);
+  const fromOverlap = overlapOf(previous);
+  const toOverlap = overlapOf(next);
   return progress.map(at => {
     const middle = between(previous.ctx.center, center, at);
     const r = lerp(previous.ctx.radius, radius, at);
     const start = lerp(previous.ctx.startAngle, startAngle, at);
     const end = lerp(previous.ctx.endAngle, endAngle, at);
-    const overlappingStart = Math.max(0, start - overlap);
+    const overlappingStart = start - lerp(fromOverlap, toOverlap, at);
     const fullCircle = end - start >= 359.99;
     const arcEnd = Math.min(end, overlappingStart + 359.99);
     const from = polarToCartesian(middle.x, middle.y, r, overlappingStart);

@@ -358,6 +358,25 @@ describe('built-in keyframes of pie slices', () => {
     expect(first).toBeDefined();
   });
 
+  it.each([-90, 90])('starts and ends on the slices from %s°', startAngle => {
+    const from = (values: number[]) =>
+      toScene(pieChartConfig({ series: values }, { startAngle }), SIZE);
+    // The second slice only overlaps the first one once that has a size.
+    const previous = from([0, 40, 60]);
+    const next = from([60, 30, 10]);
+    const before = findAll(previous, { role: 'slice' });
+    findAll(next, { role: 'slice' }).forEach((slice, index) => {
+      const frames = builtInKeyframes(
+        before[index],
+        slice,
+        PROGRESS,
+        contextOf(previous, next, byMeta)
+      )!;
+      expect(frames[0].d).toBe(before[index].attrs.d);
+      expect(frames[PROGRESS.length - 1].d).toBe(slice.attrs.d);
+    });
+  });
+
   it('turns past the target angle when the progress overshoots', () => {
     const next = pieScene([60, 40]);
     const frames = framesOf(

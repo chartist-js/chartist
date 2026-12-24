@@ -129,7 +129,7 @@
     "name": "import { pieChart } (tree-shaken)",
     "path": "dist/index.js",
     "import": "{ pieChart }",
-    "limit": "11.1 kB",
+    "limit": "11.15 kB",
     "gzip": true
   },
   {

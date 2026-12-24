@@ -269,6 +269,7 @@ export function pie(options: PieLayerOptions = {}): Layer {
       const labels = normalized.labels;
       const labelPositions: Dot[] = [];
       let startAngle = options.startAngle ?? 0;
+      const minAngle = Math.min(0, startAngle);
 
       let radius = Math.min(area.width / 2, area.height / 2);
       const totalDataSum = options.total || values.reduce(sum, 0);
@@ -305,10 +306,13 @@ export function pie(options: PieLayerOptions = {}): Layer {
         x: area.x1 + area.width / 2,
         y: area.y2 + area.height / 2
       };
-      const hasSingleValInSeries =
+      // Slices overlap the one before by 0.2°, if there are several to see.
+      const overlap =
         raw.filter(val =>
           safeHasProperty(val, 'value') ? val.value !== 0 : val !== 0
-        ).length === 1;
+        ).length > 1
+          ? 0.2
+          : 0;
 
       const groups: SceneNode[] = [];
       const labelNodes: SceneNode[] = [];
@@ -355,12 +359,11 @@ export function pie(options: PieLayerOptions = {}): Layer {
           : undefined;
 
         let endAngle =
-          totalDataSum > 0
-            ? startAngle + (values[index] / totalDataSum) * 360
-            : 0;
+          startAngle +
+          (totalDataSum > 0 ? (values[index] / totalDataSum) * 360 : 0);
         const overlappingStartAngle = Math.max(
-          0,
-          startAngle - (index === 0 || hasSingleValInSeries ? 0 : 0.2)
+          minAngle,
+          startAngle - (index && overlap)
         );
         // A slice that fills the circle itself (one value, or one at least
         // the total), not one that only reaches round with the overlap.

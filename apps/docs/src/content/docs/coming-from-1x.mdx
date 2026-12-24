@@ -393,6 +393,7 @@ A few 1.x behaviors were bugs, and v2 fixes them, on the classes too:
 - **`animationBegin` and `animationEnd`** fire with `compat` when you call `data.element.animate()` in a `draw` listener. In 1.x they never reached your listeners.
 - **`off(name)`** without a listener removes only your listeners. In 1.x it also removed those of plugins.
 - **A slice that fills the circle**, like a single value, is drawn around the centre. In 1.x it could sit a few pixels off.
+- **A negative `startAngle`** works like any other: `-90` starts at the left, as `270` does. In 1.x, the first slice was cut off at the top. A pie of zeros with a `startAngle` draws no slice, where 1.x drew a wedge.
 - **x values in descending order** draw a line with the default smoothing. 1.x drew nothing.
 - **Holes written as `{ x, y: null }`** leave a gap with `Interpolation.step()` and `simple()` too. 1.x wrote `NaN` into the path.
 - **A chart-level `low` or `high` that leaves no range**, like a `low` equal to the stacked high, still gives an axis. 1.x ran until the stack overflowed.
