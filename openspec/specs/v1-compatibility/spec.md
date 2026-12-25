@@ -99,6 +99,15 @@ With the compat plugin, 1.x `draw` events SHALL be emitted after the chart is re
 - **WHEN** a line chart with the compat plugin and a 1.5 line chart render the same data and options
 - **THEN** both emit the same sequence of `draw` event types and indexes, with the same payload fields, followed by `created`
 
+### Requirement: Axes in the 1.x payloads
+
+The `axisX` and `axisY` of 1.x `draw` and `created` payloads SHALL have the ticks and the range of the axes the chart draws, also with stacked bars and a line chart's top-level `referenceValue`.
+
+#### Scenario: Stacked bars with negative values
+
+- **WHEN** a 1.x plugin calls `axisY.projectValue(5)` for a stacked bar chart that has negative values
+- **THEN** it gets the position of 5 on the drawn Y axis
+
 ### Requirement: Legacy changes are preserved in output
 
 Changes made by 1.x handlers to live elements SHALL appear in the final output and SHALL NOT be overwritten by v2 rendering.

@@ -14,12 +14,11 @@ import {
   Svg,
   StepAxis,
   axisUnits,
+  bar,
   findAll,
   getHighLow,
   isNumeric,
   normalizeData,
-  safeHasProperty,
-  serialMap,
   type ChartHandle,
   type ChartPlugin,
   type ChartRect,
@@ -218,22 +217,10 @@ function lineAxes(options: AnyOptions, data: Data, chartRect: ChartRect) {
     : new AutoScaleAxis(axisUnits.y, series, chartRect, {
         ...options.axisY,
         high: isNumeric(options.high) ? options.high : options.axisY.high,
-        low: isNumeric(options.low) ? options.low : options.axisY.low
+        low: isNumeric(options.low) ? options.low : options.axisY.low,
+        referenceValue: options.axisY.referenceValue ?? options.referenceValue
       });
   return { axisX, axisY };
-}
-
-/** Sums per index across series, as 1.x `BarChart` stacks them. */
-function serialSums(series: NormalizedSeries[]) {
-  return serialMap(series, (...values) =>
-    values.reduce<{ x: number; y: number }>(
-      (sum, value) => ({
-        x: sum.x + (safeHasProperty(value, 'x') ? (value.x as number) : 0),
-        y: sum.y + (safeHasProperty(value, 'y') ? (value.y as number) : 0)
-      }),
-      { x: 0, y: 0 }
-    )
-  );
 }
 
 /** The 1.x axes, constructed as 1.x `BarChart.createChart` does. */
@@ -248,10 +235,15 @@ function barAxes(options: AnyOptions, data: Data, chartRect: ChartRect) {
     true
   );
   const series = normalized.series as NormalizedSeries[];
-  const found =
-    options.stackBars && options.stackMode !== true && series.length
-      ? getHighLow([serialSums(series)], options, valueDimension)
-      : getHighLow(series, options, valueDimension);
+  // The stacks the chart's own axis covers; `overlap` keeps the sums.
+  const extents = bar({
+    ...options,
+    stackMode: options.stackMode === 'overlap' ? undefined : options.stackMode
+  }).extent!({
+    normalized: { ...normalized, series },
+    axes: { [valueDimension]: 'value' }
+  });
+  const found = getHighLow(series, options, valueDimension, extents.value);
   // The chart-level bounds win, but can empty the range again (#1057).
   const highLow = nonEmptyRange({
     high: typeof options.high === 'number' ? options.high : found.high,
