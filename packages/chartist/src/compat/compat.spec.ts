@@ -531,3 +531,94 @@ describe('compat: bounds in created', () => {
     expect(payload.bounds).toMatchObject({ min: 0, max: 5 });
   });
 });
+
+describe('compat: the axes in draw events', () => {
+  interface AxisEvent {
+    type: string;
+    index: number;
+    axis: {
+      units: { pos: string };
+      projectValue(value: number, index: number): number;
+    };
+    text: string;
+    x1: number;
+    y1: number;
+  }
+
+  /**
+   * Per label of the value axis: the position of its grid line, and where
+   * the axis of the event puts the value of the label.
+   */
+  function labelsOf(
+    make: (options: never) => unknown,
+    options: Record<string, unknown>
+  ) {
+    const dimension = options.horizontalBars ? 'x' : 'y';
+    const events: AxisEvent[] = [];
+    let rect = { x1: 0, y1: 0 };
+    const plugin = fromLegacyPlugin(
+      (chart: { on(event: string, listener: unknown): unknown }) => {
+        chart.on('draw', (event: AxisEvent) => {
+          if (event.axis?.units.pos === dimension) {
+            events.push(event);
+          }
+        });
+        chart.on('created', (event: { chartRect: typeof rect }) => {
+          rect = event.chartRect;
+        });
+      }
+    );
+    make({ ...options, plugins: [plugin] } as never);
+    const labels = events.filter(({ type }) => type === 'label');
+    expect(labels.length).toBeGreaterThan(2);
+    return labels.map(({ axis, index, text }) => {
+      const line = events.find(e => e.type === 'grid' && e.index === index)!;
+      const length = axis.projectValue(Number(text), index);
+      return dimension === 'x'
+        ? { drawn: line.x1, projected: rect.x1 + length }
+        : { drawn: line.y1, projected: rect.y1 - length };
+    });
+  }
+
+  it.each([
+    ['accumulate', false],
+    ['accumulate', true],
+    ['accumulate-relative', false],
+    ['accumulate-relative', true],
+    ['overlap', false],
+    [true, false]
+  ])(
+    'match stacked bars with negative values (stackMode %s, horizontal %s)',
+    (stackMode, horizontalBars) => {
+      const data = {
+        labels: ['a', 'b', 'c'],
+        series: [
+          [5, -4, 3],
+          [-3, 6, 2],
+          [4, 1, -7]
+        ]
+      };
+      const labels = labelsOf(options => barChart(sized(), data, options), {
+        stackBars: true,
+        stackMode,
+        horizontalBars
+      });
+      for (const { drawn, projected } of labels) {
+        expect(projected).toBeCloseTo(drawn, 6);
+      }
+    }
+  );
+
+  it.each([undefined, 90])(
+    'match a line chart with a referenceValue, and one of %s on its Y axis',
+    referenceValue => {
+      const labels = labelsOf(
+        options => lineChart(sized(), { series: [[60, 75, 80]] }, options),
+        { referenceValue: 0, axisY: { referenceValue } }
+      );
+      for (const { drawn, projected } of labels) {
+        expect(projected).toBeCloseTo(drawn, 6);
+      }
+    }
+  );
+});
