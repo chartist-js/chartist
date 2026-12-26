@@ -13,7 +13,6 @@ import type {
 } from '../types';
 import {
   isArrayOfArrays,
-  times,
   safeHasProperty,
   getNumberOrUndefined
 } from '../../utils';
@@ -67,8 +66,13 @@ export function normalizeData(
       ...normalized.series.map(series => series.length)
     );
 
+    // Pad with loops, not push(...array): spreading one argument per value
+    // throws "Maximum call stack size exceeded" on series of more than
+    // about 120k values.
     normalized.series.forEach(series => {
-      series.push(...times(Math.max(0, labelCount - series.length)));
+      while (series.length < labelCount) {
+        series.push(undefined);
+      }
     });
   } else {
     // We're dealing with Pie data so we just take the normalized array length
@@ -76,9 +80,9 @@ export function normalizeData(
   }
 
   // Padding the labels to labelCount with empty strings
-  normalized.labels.push(
-    ...times(Math.max(0, labelCount - inputLabelCount), () => '')
-  );
+  while (normalized.labels.length < labelCount) {
+    normalized.labels.push('');
+  }
 
   if (reverse) {
     reverseData(normalized);

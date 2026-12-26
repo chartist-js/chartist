@@ -50,8 +50,11 @@ export function logRange(
   if (values.length === 0) {
     return { min: 1, max: base };
   }
-  let low = Math.floor(exponentOf(Math.min(...values), base));
-  let high = Math.ceil(exponentOf(Math.max(...values), base));
+  // reduce, not Math.min(...values): spreading a long series throws a RangeError.
+  const min = values.reduce((a, b) => Math.min(a, b));
+  const max = values.reduce((a, b) => Math.max(a, b));
+  let low = Math.floor(exponentOf(min, base));
+  let high = Math.ceil(exponentOf(max, base));
   if (low === high) {
     low -= 1;
     high += 1;

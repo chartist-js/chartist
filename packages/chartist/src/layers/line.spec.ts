@@ -29,6 +29,23 @@ function scene(series: unknown[], options: LineLayerOptions = {}) {
 }
 
 describe('layers/line', () => {
+  it('draws a series of 200k values without labels', () => {
+    const series = [Array.from({ length: 200_000 }, (_, i) => Math.sin(i))];
+    const { scene } = runPipeline(
+      createPhaseEmitter(),
+      {
+        data: { series },
+        axes: cartesianAxes({
+          x: { type: autoScaleAxis() },
+          y: { type: autoScaleAxis() }
+        }),
+        layers: [line({ showPoint: false })]
+      },
+      { width: 400, height: 200, measureText: estimateText }
+    );
+    expect(findAll(scene, { role: 'series' })).toHaveLength(1);
+  });
+
   it('needs both axes', () => {
     expect(() =>
       runPipeline(

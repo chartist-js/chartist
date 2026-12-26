@@ -90,6 +90,22 @@ describe('trendLine', () => {
     expect(lines[0].ctx.intercept).toBeCloseTo(1);
   });
 
+  it('fits a series longer than the call argument limit', () => {
+    // Math.min(...xs) threw "Maximum call stack size exceeded" here.
+    const definitions: AxisDefinition[] = [
+      { id: 'x', side: 'bottom', type: autoScaleAxis() },
+      { id: 'y', side: 'left', type: autoScaleAxis() }
+    ];
+    const values = Array.from({ length: 200_000 }, (_, x) => ({
+      x,
+      y: 2 * x + 1
+    }));
+    const { lines } = run([values], [trendLine()], definitions);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].ctx.slope).toBeCloseTo(2);
+    expect(lines[0].ctx.intercept).toBeCloseTo(1);
+  });
+
   it('draws nothing when all values share one X', () => {
     const definitions: AxisDefinition[] = [
       { id: 'x', side: 'bottom', type: autoScaleAxis() },
