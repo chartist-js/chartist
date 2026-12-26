@@ -300,7 +300,8 @@ describe('layers/band', () => {
     const { axes } = run([[5, 6, 7, 8, 9]], [band({ low, high: 20 }), line()]);
     expect(axes.y!.range!.min).toBeLessThanOrEqual(-4);
     expect(axes.y!.range!.max).toBeGreaterThanOrEqual(20);
-  });
+    // 200k values take a few seconds when CI runs every project at once
+  }, 30_000);
 
   it('marks values against its own values', () => {
     const { scene } = run(

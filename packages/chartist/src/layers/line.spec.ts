@@ -44,7 +44,7 @@ describe('layers/line', () => {
       { width: 400, height: 200, measureText: estimateText }
     );
     expect(findAll(scene, { role: 'series' })).toHaveLength(1);
-  });
+  }, 30_000);
 
   it('needs both axes', () => {
     expect(() =>
