@@ -615,6 +615,45 @@ describe('keyboard', () => {
 });
 
 describe('across renders', () => {
+  it('updates the tooltip and accessible name when only the label changes', () => {
+    const element = container();
+    const chart = barChart(element, week, {
+      plugins: [tooltips()],
+      renderer: liveDomRenderer()
+    });
+    const bar = all(element, '.ct-bar')[0] as HTMLElement;
+    expect(bar.getAttribute('aria-label')).toBe('Mon, Visitors, 1,200');
+
+    chart.update({
+      data: { ...week, labels: ['', 'Tue', 'Wed', 'Thu', 'Fri'] }
+    });
+    expect(bar.getAttribute('aria-label')).toBe('Visitors, 1,200');
+    bar.focus();
+    expect(textIn(element)).toEqual(['Visitors', '1,200']);
+
+    chart.update({ data: week });
+    expect(document.activeElement).toBe(bar);
+    expect(textIn(element)).toEqual(['Mon', 'Visitors', '1,200']);
+    expect(bar.getAttribute('aria-label')).toBe('Mon, Visitors, 1,200');
+  });
+
+  it('reformats a hovered point when only its series name changes', () => {
+    const format = vi.fn((item: TooltipItem) => item.seriesName);
+    const element = container();
+    const chart = lineChart(element, week, {
+      plugins: [tooltips({ format, keyboard: false })],
+      renderer: liveDomRenderer()
+    });
+    hover(all(element, '.ct-point')[1]);
+    expect(textIn(element)).toEqual(['Visitors']);
+
+    const data = { ...week, series: [{ ...week.series[0], name: 'Orders' }] };
+    chart.update({ data });
+    expect(textIn(element)).toEqual(['Orders']);
+    chart.update({ data });
+    expect(format).toHaveBeenCalledTimes(2);
+  });
+
   it('moves with a live update, in step with its animation', () => {
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
