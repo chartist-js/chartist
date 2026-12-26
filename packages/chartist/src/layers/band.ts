@@ -334,8 +334,9 @@ export function band(options: BandOptions): Layer {
       return axes.y !== undefined && ownValues.length > 0
         ? {
             [axes.y]: {
-              low: Math.min(...ownValues),
-              high: Math.max(...ownValues)
+              // reduce, not Math.min(...): an edge can hold a long series.
+              low: ownValues.reduce((a, b) => Math.min(a, b)),
+              high: ownValues.reduce((a, b) => Math.max(a, b))
             }
           }
         : {};

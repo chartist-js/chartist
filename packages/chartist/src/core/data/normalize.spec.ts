@@ -3,6 +3,17 @@ import { normalizeData } from './normalize';
 describe('Core', () => {
   describe('Data', () => {
     describe('Normalize', () => {
+      it('pads labels and short series past the call argument limit', () => {
+        // push(...array) of the padding threw "Maximum call stack size
+        // exceeded" for a series of more than about 120k values.
+        const long = Array.from({ length: 200_000 }, (_, i) => i);
+        const data = normalizeData({ series: [long, [1, 2]] }, false, false);
+        expect(data.labels).toHaveLength(200_000);
+        expect(data.labels[199_999]).toBe('');
+        expect(data.series[1]).toHaveLength(200_000);
+        expect((data.series[1] as unknown[])[2]).toBeUndefined();
+      });
+
       it('should normalize mixed series types correctly', () => {
         const data = {
           labels: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],

@@ -293,6 +293,16 @@ describe('layers/band', () => {
     expect(bands(scene)).toHaveLength(1);
   });
 
+  it('widens the axis for own values longer than the call argument limit', () => {
+    // Math.min(...values) threw "Maximum call stack size exceeded" here.
+    const low = Array.from({ length: 200_000 }, (_, i) => 3 + (i % 5));
+    low[150_000] = -4;
+    const { axes } = run([[5, 6, 7, 8, 9]], [band({ low, high: 20 }), line()]);
+    expect(axes.y!.range!.min).toBeLessThanOrEqual(-4);
+    expect(axes.y!.range!.max).toBeGreaterThanOrEqual(20);
+    // 200k values take a few seconds when CI runs every project at once
+  }, 30_000);
+
   it('marks values against its own values', () => {
     const { scene } = run(
       [[1, 5, 9]],

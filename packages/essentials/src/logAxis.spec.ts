@@ -19,6 +19,12 @@ function create(
 }
 
 describe('logRange', () => {
+  it('handles more values than the call argument limit', () => {
+    const values = Array.from({ length: 200_000 }, (_, i) => 150 + i);
+    values[123_456] = 7;
+    expect(logRange(values, 10)).toEqual({ min: 1, max: 1_000_000 });
+  });
+
   it('widens to whole powers (decades from the data)', () => {
     expect(logRange([120, 850_000], 10)).toEqual({ min: 100, max: 1_000_000 });
   });

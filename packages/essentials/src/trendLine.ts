@@ -112,8 +112,9 @@ function fit(
     ...(varianceY > 0 && {
       correlation: covariance / Math.sqrt(variance * varianceY)
     }),
-    x1: Math.min(...xs),
-    x2: Math.max(...xs)
+    // reduce, not Math.min(...xs): spreading a long series throws a RangeError.
+    x1: xs.reduce((a, b) => Math.min(a, b)),
+    x2: xs.reduce((a, b) => Math.max(a, b))
   };
 }
 
