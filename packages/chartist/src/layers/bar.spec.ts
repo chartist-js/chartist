@@ -173,6 +173,28 @@ describe('layers/bar stack modes', () => {
       ]);
     });
 
+    it('continues a stack from the chart edge at pixel zero', () => {
+      const amount = horizontalBars ? -10 : 10;
+      const config = barChartConfig(
+        { labels: ['a'], series: [[amount], [-amount / 2]] },
+        {
+          stackBars: true,
+          horizontalBars,
+          chartPadding: 0,
+          axisY: { offset: 0 }
+        }
+      );
+      const [first, second] = findAll(
+        toScene(config, { width: 400, height: 300 }),
+        { role: 'bar' }
+      );
+      const from = horizontalBars ? 'x1' : 'y1';
+      const to = horizontalBars ? 'x2' : 'y2';
+      expect(first.attrs[to]).toBe(0);
+      expect(second.attrs[from]).toBe(first.attrs[to]);
+      expect(second.attrs[to]).toBeCloseTo(first.attrs[from] / 2);
+    });
+
     it('stackMode false stacks like accumulate', () => {
       const { bars, at } = stacked([[5], [4]], {
         horizontalBars,
