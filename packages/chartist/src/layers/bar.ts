@@ -237,7 +237,7 @@ export function bar(options: BarLayerOptions = {}): Layer {
             stack =
               Number(horizontal ? valueX : valueY) < 0 ? negStack : posStack;
           }
-          const previousStack = stack[valueIndex] || zeroPoint;
+          const previousStack = stack[valueIndex] ?? zeroPoint;
           stack[valueIndex] =
             previousStack - (zeroPoint - projected[counterPos]);
 
