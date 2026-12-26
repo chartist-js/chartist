@@ -672,15 +672,19 @@ function install(
   });
 
   chart.on('mount', ({ scene, changes, elementOf, animation }) => {
-    const changed = new Set<string>();
-    for (const change of changes) {
-      if (change.op !== 'remove' && roles.has(String(change.node.role))) {
-        const key = keyOf(change.node);
-        if (key) {
-          changed.add(key);
-        }
-      }
-    }
+    // Labels and series names can change without a change to the SVG node.
+    const previous = byKey;
+    const changed = ({ key, item }: Entry) => {
+      const before = previous.get(key)?.item;
+      return (
+        !before ||
+        before.label !== item.label ||
+        before.seriesName !== item.seriesName ||
+        changes.some(
+          change => change.op !== 'remove' && keyOf(change.node) === key
+        )
+      );
+    };
     const next: Entry[] = [];
     // Each role's nodes counted in scene order, for nodes without a series.
     const places = new Map<string, number>();
@@ -715,10 +719,7 @@ function install(
         }
       }
       // Its name is ready before anyone tabs in.
-      if (
-        stop &&
-        (changed.has(stop.key) || !stop.element.hasAttribute('aria-label'))
-      ) {
+      if (stop && (changed(stop) || !stop.element.hasAttribute('aria-label'))) {
         name(stop);
       }
     }
@@ -739,10 +740,7 @@ function install(
     ) {
       (entry.element as HTMLElement).focus({ preventScroll: true });
     }
-    if (
-      active &&
-      (changed.has(entry.key) || entry.item.seriesIndex === undefined)
-    ) {
+    if (active && (changed(entry) || entry.item.seriesIndex === undefined)) {
       show(entry, active.reason, true, animation);
     } else {
       position(animation);
