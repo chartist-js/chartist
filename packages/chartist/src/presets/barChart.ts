@@ -12,7 +12,7 @@ import type { PhaseListeners } from '../pipeline/types';
 import { getHighLow } from '../core/data/highLow';
 import { nonEmptyRange } from '../core/data/range';
 import type { Label, Options } from '../core/types';
-import { bar } from '../layers/bar';
+import { bar, stacksBars } from '../layers/bar';
 import type { AxisFactory, AxisSetup, AxesConfig } from '../scales/axis';
 import type { LabelMode } from '../render/measure';
 import { presetAxes } from '../scales/cartesian';
@@ -61,9 +61,14 @@ export type BarChartPresetOptions = Omit<
   /** Extra layers below or above the chart's bars. */
   readonly layers?: PresetLayers;
   /**
+   * The value a bar grows from, usually 0. The value axis includes it
+   * unless you set bounds. Stacks that add up values still start at zero.
+   */
+  readonly barBase?: number;
+  /**
    * How stacked bars stack: `accumulate` (default), `accumulate-relative`
    * (positives up, negatives down), or `overlap` (also `true`): every bar
-   * from zero.
+   * from `barBase`.
    */
   readonly stackMode?:
     | 'accumulate'
@@ -96,13 +101,14 @@ export type BarChartController = PresetController<
 
 /**
  * The 1.x value axis: bounds from the data and the stacks the bar layer
- * reports, chart-level `high`/`low`, and `referenceValue: 0`.
+ * reports, chart-level `high`/`low`, and the base of the bars.
  */
 function valueAxis(
   options: Resolved,
   type: AxisSetup['type'] | undefined
 ): AxisFactory {
   const dimension = options.horizontalBars ? 'x' : 'y';
+  const base = stacksBars(options) ? undefined : options.barBase;
   const inner = !type
     ? autoScaleAxis()
     : isLegacyAxisClass(type)
@@ -114,7 +120,10 @@ function valueAxis(
     create(context) {
       const found = getHighLow(
         context.series,
-        options as Options,
+        {
+          ...(options as Options),
+          referenceValue: base ?? options.referenceValue
+        },
         dimension,
         context.extent
       );
@@ -125,7 +134,7 @@ function valueAxis(
       });
       return inner.create({
         ...context,
-        options: { ...context.options, highLow, referenceValue: 0 }
+        options: { ...context.options, highLow, referenceValue: base ?? 0 }
       });
     }
   };
@@ -180,6 +189,7 @@ const barSpec: PresetSpec<BarChartData, BarChartPresetOptions> = {
       : (['x', 'y'] as const);
     const layer = bar({
       horizontalBars: options.horizontalBars,
+      barBase: options.barBase,
       stackBars: options.stackBars,
       stackMode: options.stackMode,
       seriesBarDistance: options.seriesBarDistance,
@@ -188,7 +198,7 @@ const barSpec: PresetSpec<BarChartData, BarChartPresetOptions> = {
       classNames: options.classNames
     });
     // As 1.x, `overlap` keeps the axis at the stacked sums, though its
-    // bars all start at zero; only `true` fits the axis to the values.
+    // bars all share a base; only `true` fits the axis to the values.
     const extentOf =
       options.stackMode === 'overlap'
         ? bar({

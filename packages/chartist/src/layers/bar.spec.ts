@@ -84,6 +84,53 @@ describe('layers/bar', () => {
     expect(Number(last.attrs.x2)).toBeGreaterThan(Number(last.attrs.x1));
   });
 
+  it('draws bars on either side of the chosen base (#701)', () => {
+    const [below, equal, above] = findAll(
+      scene([[8, 10, 12]], { barBase: 10 }),
+      { role: 'bar' }
+    );
+    expect(below.attrs.y1).toBe(equal.attrs.y2);
+    expect(equal.attrs.y1).toBe(equal.attrs.y2);
+    expect(above.attrs.y1).toBe(equal.attrs.y2);
+    expect(Number(below.attrs.y2)).toBeGreaterThan(Number(below.attrs.y1));
+    expect(Number(above.attrs.y2)).toBeLessThan(Number(above.attrs.y1));
+    expect(below.attrs['ct:value']).toBe('8');
+  });
+
+  it('includes a horizontal bar base beyond the values in the preset axis', () => {
+    const state = runPipeline(
+      createPhaseEmitter(),
+      barChartConfig(
+        { labels: ['a', 'b'], series: [[12, 14]] },
+        { horizontalBars: true, barBase: 20 }
+      ),
+      { width: 400, height: 200, measureText: estimateText }
+    );
+    const x = state.axes.x;
+    assert(x?.range);
+    expect(x.range.max).toBeGreaterThanOrEqual(20);
+    expect(x.range.min).toBeGreaterThan(0);
+    for (const { attrs } of findAll(state.scene, { role: 'bar' })) {
+      expect(attrs.x1).toBeCloseTo(state.layout.area.x1 + x.project(20));
+      expect(Number(attrs.x2)).toBeLessThan(Number(attrs.x1));
+    }
+  });
+
+  it('clips the base to an explicit lower bound', () => {
+    const state = runPipeline(
+      createPhaseEmitter(),
+      barChartConfig(
+        { labels: ['a', 'b'], series: [[-8, -4]] },
+        { barBase: -20, axisY: { low: -10, high: 0 } }
+      ),
+      { width: 400, height: 200, measureText: estimateText }
+    );
+    expect(state.axes.y?.range?.min).toBe(-10);
+    const [first] = findAll(state.scene, { role: 'bar' });
+    expect(first.attrs.y1).toBe(state.layout.area.y1);
+    expect(Number(first.attrs.y2)).toBeLessThan(Number(first.attrs.y1));
+  });
+
   it('stackedExtent spans the running sums per index', () => {
     const series = [
       [
@@ -147,6 +194,20 @@ describe('layers/bar stack modes', () => {
     ['vertical', false],
     ['horizontal', true]
   ])('%s', (_name, horizontalBars) => {
+    it('uses the base for overlapping bars but accumulates from zero', () => {
+      const options = { horizontalBars, barBase: 3 };
+      const overlap = stacked([[5], [2]], { ...options, stackMode: 'overlap' });
+      expectBars(overlap.bars, [
+        [overlap.at(3), overlap.at(5)],
+        [overlap.at(3), overlap.at(2)]
+      ]);
+      const { at, bars } = stacked([[5], [2]], options);
+      expectBars(bars, [
+        [at(0), at(5)],
+        [at(5), at(7)]
+      ]);
+    });
+
     it('accumulate stacks each value on the ones before; the axis fits the sums (#1483)', () => {
       const { range, bars, at } = stacked(
         [

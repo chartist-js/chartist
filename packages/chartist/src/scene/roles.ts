@@ -78,7 +78,7 @@ export interface BarContext extends SeriesContext, ValueContext {
   /**
    * Whether the bar is a segment of a stack: stacked with `accumulate` or
    * `accumulate-relative`, so its base is where the previous segment
-   * ends. False for `overlap`, whose bars all start at zero.
+   * ends. False for `overlap`, whose bars all share a base.
    */
   readonly stacked: boolean;
   /** The X of the bar's base, in px. */
