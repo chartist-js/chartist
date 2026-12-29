@@ -27,6 +27,11 @@ export interface BarLayerOptions {
   /** Values on the X axis, labels on the Y axis. */
   readonly horizontalBars?: boolean;
   /**
+   * The value a bar grows from, usually 0. Bars below it grow down or
+   * to the left. Stacks that add up values still start at zero.
+   */
+  readonly barBase?: number;
+  /**
    * Stacks the bars of a label on each other; `stackMode` says how. The
    * value axis grows to fit the stacks (see {@link Layer.extent}).
    */
@@ -35,7 +40,7 @@ export interface BarLayerOptions {
    * How stacked bars stack: `accumulate` (default) adds each value to the
    * ones before, `accumulate-relative` stacks positive values up and
    * negative values down from zero, and `overlap` (or `true`) draws every
-   * bar from zero, on top of each other.
+   * bar from `barBase`, on top of each other.
    */
   readonly stackMode?:
     | 'accumulate'
@@ -74,14 +79,19 @@ function rawSeries(series: PreparedSeries): Series | SeriesObject {
   } as SeriesObject;
 }
 
+/** Overlapping bars share a base instead of accumulating their values. */
+export function stacksBars({ stackBars, stackMode }: BarLayerOptions) {
+  return stackBars && stackMode !== 'overlap' && stackMode !== true;
+}
+
 /**
  * Creates a layer that draws series as bars, in the markup of the 1.x bar
  * chart (`g.ct-series` with a `line.ct-bar` per value). The label axis is
  * X (Y with `horizontalBars`), the value axis the other one; both come
  * from {@link cartesianAxes}.
  *
- * Bars grow from zero on the value axis, so keep zero on it: `low: 0`, or
- * `referenceValue: 0`. On a step axis they sit in the middle of each step.
+ * Keep the base on the value axis, for example with `referenceValue: 10`
+ * for `barBase: 10`. On a step axis bars sit in the middle of each step.
  *
  * @example
  * ```ts
@@ -123,10 +133,9 @@ export function bar(options: BarLayerOptions = {}): Layer {
   const horizontal = Boolean(options.horizontalBars);
   const seriesBarDistance = options.seriesBarDistance ?? 15;
   const offset = options.offset ?? 0;
-  const stackMode = options.stackMode ?? 'accumulate';
-  // `overlap` and `true` draw every bar from zero: the values fit them.
-  const stacks =
-    options.stackBars && stackMode !== 'overlap' && stackMode !== true;
+  const relative = options.stackMode === 'accumulate-relative';
+  const stacks = stacksBars(options);
+  const base = stacks ? 0 : (options.barBase ?? 0);
   return {
     type: 'bar',
     coordinates: ['cartesian'],
@@ -136,11 +145,7 @@ export function bar(options: BarLayerOptions = {}): Layer {
       const id = horizontal ? axes.x : axes.y;
       const extent =
         stacks && id !== undefined
-          ? stackedExtent(
-              normalized.series,
-              horizontal ? 'x' : 'y',
-              stackMode === 'accumulate-relative'
-            )
+          ? stackedExtent(normalized.series, horizontal ? 'x' : 'y', relative)
           : undefined;
       return id !== undefined && extent ? { [id]: extent } : {};
     },
@@ -150,8 +155,6 @@ export function bar(options: BarLayerOptions = {}): Layer {
       if (!valueAxis || !labelAxis || !normalized) {
         throw new Error('Layer "bar" needs an x and a y axis');
       }
-      const labelPos = horizontal ? 'y' : 'x';
-      const counterPos = horizontal ? 'x' : 'y';
       const series = normalized.series as NormalizedSeries[];
       // As 1.x: a flat (distributed) series iterates its values as series.
       const raw: unknown[] = data.flat
@@ -162,14 +165,13 @@ export function bar(options: BarLayerOptions = {}): Layer {
         order.reverse();
       }
 
-      const zeroPoint = horizontal
-        ? area.x1 + valueAxis.project(0)
-        : area.y1 - valueAxis.project(0);
-      const isAccumulate = stackMode === 'accumulate';
-      const isAccumulateRelative = stackMode === 'accumulate-relative';
+      const valuePoint = (position: number) =>
+        horizontal ? area.x1 + position : area.y1 - position;
+      const clipX = (x: number) => Math.min(Math.max(x, area.x1), area.x2);
+      const clipY = (y: number) => Math.min(Math.max(y, area.y2), area.y1);
+      const basePoint = valuePoint(valueAxis.project(base));
       const posStack: number[] = [];
       const negStack: number[] = [];
-      let stack = posStack;
 
       if (seriesIndexes && options.reverseData) {
         throw new Error(
@@ -183,14 +185,13 @@ export function bar(options: BarLayerOptions = {}): Layer {
         const current = raw[dataIndex] as Series | SeriesObject;
         // Bar offsets count within the layer, as 1.x counts within a chart.
         const biPol = localIndex - (raw.length - 1) / 2;
-        let periodHalfLength: number;
-        if (options.distributeSeries && !options.stackBars) {
-          periodHalfLength = labelAxis.length / series.length / 2;
-        } else if (options.distributeSeries && options.stackBars) {
-          periodHalfLength = labelAxis.length / 2;
-        } else {
-          periodHalfLength = labelAxis.length / series[localIndex].length / 2;
-        }
+        const values = series[localIndex];
+        const periods = options.distributeSeries
+          ? options.stackBars
+            ? 1
+            : series.length
+          : values.length;
+        const periodHalfLength = labelAxis.length / periods / 2;
 
         const seriesName = safeHasProperty(current, 'name') && current.name;
         const seriesClassName =
@@ -200,76 +201,59 @@ export function bar(options: BarLayerOptions = {}): Layer {
           : undefined;
         const bars: SceneNode[] = [];
 
-        series[localIndex].forEach((value, valueIndex) => {
-          const valueX = safeHasProperty(value, 'x') && value.x;
-          const valueY = safeHasProperty(value, 'y') && value.y;
-          const labelIndex =
-            options.distributeSeries && !options.stackBars
-              ? localIndex
-              : options.distributeSeries && options.stackBars
-                ? 0
-                : valueIndex;
-          const values = series[localIndex];
-          const projected = horizontal
-            ? {
-                x: area.x1 + valueAxis.project(valueX || 0, valueIndex, values),
-                y: area.y1 - labelAxis.project(valueY || 0, labelIndex, values)
-              }
-            : {
-                x: area.x1 + labelAxis.project(valueX || 0, labelIndex, values),
-                y: area.y1 - valueAxis.project(valueY || 0, valueIndex, values)
-              };
-
-          if (labelAxis.kind === 'step') {
-            if (!labelAxis.stretch) {
-              projected[labelPos] += periodHalfLength * (horizontal ? -1 : 1);
-            }
-            projected[labelPos] +=
-              options.stackBars || options.distributeSeries
-                ? 0
-                : biPol * seriesBarDistance * (horizontal ? -1 : 1);
-          }
-          projected[labelPos] += offset;
-
-          if (isAccumulateRelative) {
-            // By the value along the value axis only: the other one is
-            // missing or a position (#1469).
-            stack =
-              Number(horizontal ? valueX : valueY) < 0 ? negStack : posStack;
-          }
-          const previousStack = stack[valueIndex] || zeroPoint;
-          stack[valueIndex] =
-            previousStack - (zeroPoint - projected[counterPos]);
-
+        values.forEach((value, valueIndex) => {
           if (value === undefined) {
             return;
           }
+          const valueX = safeHasProperty(value, 'x') && value.x;
+          const valueY = safeHasProperty(value, 'y') && value.y;
+          const labelIndex = options.distributeSeries
+            ? options.stackBars
+              ? 0
+              : localIndex
+            : valueIndex;
+          const amount = horizontal ? valueX : valueY;
+          const label = labelAxis.project(
+            (horizontal ? valueY : valueX) || 0,
+            labelIndex,
+            values
+          );
+          let center = horizontal ? area.y1 - label : area.x1 + label;
+
+          if (labelAxis.kind === 'step') {
+            if (!labelAxis.stretch) {
+              center += periodHalfLength * (horizontal ? -1 : 1);
+            }
+            if (!options.stackBars && !options.distributeSeries) {
+              center += biPol * seriesBarDistance * (horizontal ? -1 : 1);
+            }
+          }
+          center += offset;
+
+          let start = basePoint;
+          let end = valuePoint(
+            valueAxis.project(amount || 0, valueIndex, values)
+          );
+          if (stacks) {
+            // By the value along the value axis only: the other one is
+            // missing or a position (#1469).
+            const stack = relative && Number(amount) < 0 ? negStack : posStack;
+            start = stack[valueIndex] || basePoint;
+            end = start - (basePoint - end);
+            stack[valueIndex] = end;
+          }
 
           const positions = {
-            [`${labelPos}1`]: projected[labelPos],
-            [`${labelPos}2`]: projected[labelPos]
-          } as Record<'x1' | 'y1' | 'x2' | 'y2', number>;
-          if (
-            options.stackBars &&
-            (isAccumulate || isAccumulateRelative || !stackMode)
-          ) {
-            positions[`${counterPos}1`] = previousStack;
-            positions[`${counterPos}2`] = stack[valueIndex];
-          } else {
-            positions[`${counterPos}1`] = zeroPoint;
-            positions[`${counterPos}2`] = projected[counterPos];
-          }
-          positions.x1 = Math.min(Math.max(positions.x1, area.x1), area.x2);
-          positions.x2 = Math.min(Math.max(positions.x2, area.x1), area.x2);
-          positions.y1 = Math.min(Math.max(positions.y1, area.y2), area.y1);
-          positions.y2 = Math.min(Math.max(positions.y2, area.y2), area.y1);
+            x1: clipX(horizontal ? start : center),
+            x2: clipX(horizontal ? end : center),
+            y1: clipY(horizontal ? center : start),
+            y2: clipY(horizontal ? center : end)
+          };
 
           // reverseData reverses the values; their meta follows (#1534).
           const meta = getMetaData(
             current,
-            options.reverseData
-              ? series[localIndex].length - 1 - valueIndex
-              : valueIndex
+            options.reverseData ? values.length - 1 - valueIndex : valueIndex
           );
           bars.push(
             node(

@@ -375,6 +375,20 @@ Every option that takes a label function SHALL accept it as `labelTransform`: th
 - **WHEN** code sets `labelInterpolationFnc` on a preset's axis
 - **THEN** the declaration marks it deprecated with a pointer to `labelTransform`, so editors strike it through
 
+### Requirement: Bar base
+
+The `bar()` layer and the `barChart()` preset SHALL take a `barBase` value, 0 by default. Ordinary and overlapping bars SHALL start there and end at their original values. Stacks that accumulate values SHALL still start at zero. The preset SHALL include the base in the value axis range unless explicit axis bounds exclude it.
+
+#### Scenario: Values on either side of the base
+
+- **WHEN** a vertical bar layer draws 8, 10 and 12 with `barBase: 10`
+- **THEN** the first bar extends down from 10, the second has no length and the third extends up from 10
+
+#### Scenario: A horizontal base above the values
+
+- **WHEN** the bar preset draws 12 and 14 with `horizontalBars: true` and `barBase: 20`
+- **THEN** the X axis reaches 20 and both bars extend to the left from 20
+
 ### Requirement: Bar layer offset
 
 The `bar()` layer SHALL take an `offset` in px that moves all its bars along the label axis: to the right for vertical bars with a positive offset, down for horizontal bars. The value axis and the bars' lengths SHALL not change. Without `offset`, bars SHALL be drawn as before.
