@@ -178,12 +178,25 @@ function written(current: SceneNode, styles: ComputedStyles): SceneNode {
   let next = Object.keys(attrs).length ? current.attr(attrs) : current;
 
   if (current.name !== 'foreignObject' && current.children.length) {
-    const children = current.children.map(child => written(child, styles));
-    if (children.some((child, index) => child !== current.children[index])) {
-      next = children.reduce(
-        (parent, child) => parent.append(child),
-        next.empty()
-      );
+    const previous = current.children;
+    const children = previous.map(child => written(child, styles));
+    const index = children.findIndex((child, i) => child !== previous[i]);
+    if (index >= 0) {
+      // replace() changes every occurrence of the child by identity.
+      const old = previous[index];
+      if (
+        next.children === previous &&
+        previous.every((child, i) =>
+          i === index ? child === old : child !== old && child === children[i]
+        )
+      ) {
+        next = next.replace(old, children[index]);
+      } else {
+        next = children.reduce(
+          (parent, child) => parent.append(child),
+          next.empty()
+        );
+      }
       if (current.content !== undefined) {
         next = next.text(current.content);
       }
