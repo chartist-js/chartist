@@ -3,6 +3,7 @@ import { chartistCss } from '../../test/chartist-css';
 import { freezeDeep } from '../../test/freeze';
 import { toScene } from '../chart/toScene';
 import { lineChartConfig } from '../presets/lineChart';
+import { node, type SceneNode } from '../scene/node';
 import { findAll } from '../scene/tree';
 import { applyStyles } from './applyStyles';
 import { renderToString } from './string';
@@ -67,6 +68,61 @@ describe('server/applyStyles', () => {
     expect(styled).not.toBe(input);
     expect(renderToString(input)).toBe(before);
     expect(renderToString(styled)).not.toBe(before);
+  });
+
+  it('shares unchanged fields and siblings when styling a descendant', () => {
+    const span = node('tspan').text('B');
+    const label = node('text', { x: 1 }, 'label', { ctx: { value: 1 } }).append(
+      span
+    );
+    Object.defineProperty(label, 'content', {
+      get: () => 'A',
+      enumerable: false
+    });
+    const object = node('foreignObject').append(node('span'));
+    const input = freezeDeep(node('svg').append(label).append(object));
+    const seen: SceneNode[] = [];
+    const styled = applyStyles(input, current => {
+      seen.push(current);
+      return current === span ? { fill: 'red' } : undefined;
+    });
+
+    expect(seen).toEqual([input, label, span, object]);
+    const [changed, unchanged] = styled.children;
+    expect(unchanged).toBe(object);
+    expect(changed.attrs).toBe(label.attrs);
+    expect(changed.classes).toBe(label.classes);
+    expect(changed.ctx).toBe(label.ctx);
+    expect(Object.getPrototypeOf(changed)).toBe(Object.getPrototypeOf(label));
+    expect(renderToString(styled)).toContain('>A<tspan fill="red">B</tspan>');
+    expect(changed.attr({ x: 2 }).content).toBe('A');
+    expect(changed.children[0].attrs.fill).toBe('red');
+  });
+
+  it.each([0, 1])(
+    'styles occurrence %i of a shared child independently',
+    index => {
+      const child = node('circle');
+      const input = node('svg').append(child).append(child);
+      let visit = 0;
+      const styled = applyStyles(input, current =>
+        current === child && visit++ === index ? { fill: 'red' } : undefined
+      );
+      expect(styled.children[index].attrs.fill).toBe('red');
+      expect(styled.children[1 - index]).toBe(child);
+    }
+  );
+
+  it('styles a child that a getter creates on each read', () => {
+    const group = node('g').append(node('circle'));
+    Object.defineProperty(group.children, '0', {
+      get: () => node('circle'),
+      enumerable: true
+    });
+    const styled = applyStyles(group, current =>
+      current.name === 'circle' ? { fill: 'red' } : undefined
+    );
+    expect(renderToString(styled)).toContain('<circle fill="red"/>');
   });
 
   it('writes CSS values only as escaped attribute values', () => {
