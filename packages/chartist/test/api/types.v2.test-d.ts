@@ -70,6 +70,7 @@ describe('v2 type contract', () => {
       expectTypeOf(scene.ctx.series).toEqualTypeOf<
         readonly number[] | undefined
       >();
+      expectTypeOf(scene.ctx.axis).toEqualTypeOf<ScaleAxis | undefined>();
       expectTypeOf(scene.attrs.d).toEqualTypeOf<string>();
     }
     if (scene.role === 'marker') {
@@ -266,6 +267,7 @@ describe('v2 type contract', () => {
     band({ low: 40, high: 60 });
     band({ low: [1, null, 3], high: [{ x: 0, y: 5 }] });
     band({ low: 'p10', high: { series: 2 } });
+    band({ axis: 'x', low: 5, high: 7 });
     // @ts-expect-error: values are numbers, { x, y } or null
     band({ low: ['1'], high: 2 });
   });

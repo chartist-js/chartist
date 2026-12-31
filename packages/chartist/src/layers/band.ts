@@ -1,12 +1,15 @@
 /**
  * Band layer: fills the area between a low and a high edge, each a
  * constant, values of its own or a series, or between the minimum and
- * maximum of a group of series.
+ * maximum of a group of series. With `axis`, it shades a range of any axis,
+ * such as the weekends on an X axis.
  */
+import { getMultiValue } from '../core/data/data';
 import type { NormalizedSeries, NormalizedSeriesValue } from '../core/types';
 import type { LineInterpolation } from '../charts/LineChart/LineChart.types';
 import type { Layer, LayerContext } from '../pipeline/types';
-import { node, withFields } from '../scene/node';
+import type { ScaleAxis } from '../scales/axis';
+import { node, withFields, type SceneNode } from '../scene/node';
 import type { BandEdge } from '../scene/roles';
 import { SvgPath } from '../svg/SvgPath';
 import { isNumeric } from '../utils/utils';
@@ -48,6 +51,14 @@ export interface BandOptions {
    * `high`.
    */
   readonly series?: readonly (number | string)[];
+  /**
+   * The id of the axis a constant `low` and `high` are on: on an X axis the
+   * band runs from the top to the bottom of the chart area, on a Y axis from
+   * side to side. On a step axis, they're positions by index, as for the
+   * axis's ticks: a bar at index 5 takes the step from 5 to 6. Default: the
+   * band's Y axis.
+   */
+  readonly axis?: string;
   /** The id of the X axis to draw on; default: the first X axis. */
   readonly x?: string;
   /** The id of the Y axis to draw on; default: the first Y axis. */
@@ -70,7 +81,8 @@ export interface BandOptions {
    * at their value index lies between the band's edges (edges included),
    * else `ct-out-band`. The value is `y`, or `x` when a value has no `y`
    * (the bars of a horizontal bar chart). Nodes at an index where the band
-   * has a hole are left alone.
+   * has a hole are left alone. With `axis`, it's the value on that axis, or
+   * on a step axis the place of the point or the middle of the bar's step.
    */
   readonly mark?: boolean;
   /**
@@ -248,6 +260,29 @@ function markValue(value: NormalizedSeriesValue): number | undefined {
   return isNumeric(value) ? Number(value) : undefined;
 }
 
+/** Where a point or bar is on the axis of a band with `axis`. */
+function axisValue(
+  { attrs, ctx, role }: Extract<SceneNode, { role: 'point' | 'bar' }>,
+  { dimension, kind, step }: ScaleAxis,
+  { area }: LayerContext
+): number | undefined {
+  if (kind === 'step') {
+    // Grouped bars can reach past their step, so go by the group's center.
+    const center =
+      role === 'bar' && ctx.horizontal === (dimension === 'y')
+        ? ctx.stepCenter
+        : undefined;
+    const px =
+      dimension === 'x'
+        ? (center ?? attrs.x1) - area.x1
+        : area.y1 - (center ?? attrs.y1);
+    // Rounded, so a point drawn at an edge counts as on it.
+    return Math.round((px / (step || 1)) * 1e6) / 1e6;
+  }
+  const value = getMultiValue(ctx.value, dimension);
+  return isNumeric(value) ? Number(value) : undefined;
+}
+
 function edgeContext(
   option: BandEdgeOption | undefined,
   context: LayerContext
@@ -270,10 +305,11 @@ function edgeContext(
  * holes). Each edge is a constant value, values of its own (one per
  * label) or a series, or `series` names a group and the band covers their
  * minimum to their maximum at each value index. Constants and own values
- * widen the Y axis to include them. On a preset, add it to `layers.below`
- * to draw it behind the series; in a composed chart, list it before the
- * series layers. It needs an X and a Y axis, from {@link cartesianAxes}
- * or a preset's.
+ * widen the Y axis to include them. With `axis`, constant edges shade a
+ * range of that axis instead, such as a weekend on the X axis. On a preset,
+ * add it to `layers.below` to draw it behind the series; in a composed
+ * chart, list it before the series layers. It needs an X and a Y axis, from
+ * {@link cartesianAxes} or a preset's.
  *
  * @example
  * ```ts
@@ -302,6 +338,12 @@ export function band(options: BandOptions): Layer {
   ) {
     throw new Error('Layer "band": the band needs low and high, or series');
   }
+  if (
+    options.axis !== undefined &&
+    (typeof options.low !== 'number' || typeof options.high !== 'number')
+  ) {
+    throw new Error('Layer "band": axis needs a constant low and high');
+  }
   const classNames = { ...CLASS_NAMES, ...options.classNames };
   const edgeSelectors = options.series
     ? undefined
@@ -310,7 +352,7 @@ export function band(options: BandOptions): Layer {
         return selector === undefined ? [] : [selector];
       });
   // Constants and an edge's own values aren't in the data, so the band
-  // reports them for its Y axis.
+  // reports them for their axis.
   const ownValues = options.series
     ? []
     : [options.low, options.high].flatMap(edge =>
@@ -323,6 +365,11 @@ export function band(options: BandOptions): Layer {
               })
             : []
       );
+  /** The axis with the id of the `axis` option, if it's given. */
+  const axisOf = ({ axes }: LayerContext) =>
+    options.axis === undefined
+      ? undefined
+      : axes.all?.find(({ id }) => id === options.axis);
 
   const layer: Layer = {
     type: 'band',
@@ -331,9 +378,10 @@ export function band(options: BandOptions): Layer {
     // The series the band draws from count towards its axes' range.
     series: options.series ?? edgeSelectors,
     extent({ axes }) {
-      return axes.y !== undefined && ownValues.length > 0
+      const id = options.axis ?? axes.y;
+      return id !== undefined && ownValues.length > 0
         ? {
-            [axes.y]: {
+            [id]: {
               low: Math.min(...ownValues),
               high: Math.max(...ownValues)
             }
@@ -346,7 +394,13 @@ export function band(options: BandOptions): Layer {
       if (!axisX || !axisY || !context.normalized) {
         throw new Error('Layer "band" needs an x and a y axis');
       }
-      const range = axisY.range;
+      const axis = options.axis === undefined ? axisY : axisOf(context);
+      if (!axis) {
+        throw new Error(
+          `Chartist: unknown axis "${options.axis}" in layer "band"`
+        );
+      }
+      const range = axis.range;
       // A constant edge outside the axis range is drawn at its end.
       const clamp = (value: number) =>
         range ? Math.min(Math.max(value, range.min), range.max) : value;
@@ -356,14 +410,19 @@ export function band(options: BandOptions): Layer {
       const interpolation = interpolationOf(options.lineSmooth ?? true);
       if (edges.constant) {
         const { low, high } = edges.at(0) as EdgesAt;
-        const lowY = area.y1 - axisY.project(low);
-        const highY = area.y1 - axisY.project(high);
+        // Step axes have no range to keep the value in, so keep its place.
+        // Only an edge meant for a step axis is an index on it.
+        const place = (value: number) => {
+          const index = options.axis === undefined ? undefined : value;
+          return Math.min(Math.max(axis.project(value, index), 0), axis.length);
+        };
+        const vertical = axis.dimension === 'x';
+        const x1 = vertical ? area.x1 + place(low) : area.x1;
+        const x2 = vertical ? area.x1 + place(high) : area.x2;
+        const y1 = vertical ? area.y1 : area.y1 - place(low);
+        const y2 = vertical ? area.y2 : area.y1 - place(high);
         pieces = [
-          new SvgPath(true)
-            .move(area.x1, highY)
-            .line(area.x2, highY)
-            .line(area.x2, lowY)
-            .line(area.x1, lowY)
+          new SvgPath(true).move(x1, y2).line(x2, y2).line(x2, y1).line(x1, y1)
         ];
       } else {
         // Both edges share their X and their holes, so their pieces match.
@@ -405,7 +464,12 @@ export function band(options: BandOptions): Layer {
       const children = pieces.map(path =>
         node('path', { d: path.stringify() }, classNames.area, {
           role: 'band',
-          ctx: { ...edgesContext, path: path.clone(), smoothing: interpolation }
+          ctx: {
+            ...edgesContext,
+            ...(options.axis !== undefined && { axis }),
+            path: path.clone(),
+            smoothing: interpolation
+          }
         })
       );
       const className = options.className
@@ -424,7 +488,10 @@ export function band(options: BandOptions): Layer {
       if (current.role !== 'point' && current.role !== 'bar') {
         return undefined;
       }
-      const value = markValue(current.ctx.value);
+      const axis = axisOf(context);
+      const value = axis
+        ? axisValue(current, axis, context)
+        : markValue(current.ctx.value);
       const at = bandEdges(options, context).at(current.ctx.valueIndex);
       if (value === undefined || !at) {
         return undefined;

@@ -81,6 +81,11 @@ export interface BarContext extends SeriesContext, ValueContext {
    * ends. False for `overlap`, whose bars all start at zero.
    */
   readonly stacked: boolean;
+  /**
+   * On a step axis, where the bar's group is centered along that axis, in
+   * px: the bar's place without `seriesBarDistance` and `offset`.
+   */
+  readonly stepCenter?: number;
   /** The X of the bar's base, in px. */
   readonly x1: number;
   /** The Y of the bar's base, in px. */
@@ -222,6 +227,8 @@ export interface BandContext extends NoSeries {
    * band covers, when it's drawn from a group.
    */
   readonly series?: readonly number[];
+  /** The axis `low` and `high` are on, when the band was given an `axis`. */
+  readonly axis?: ScaleAxis;
   /** The piece's outline as drawn (a copy, safe to change). */
   readonly path: SvgPath;
   /** The interpolation the edges were drawn with (`lineSmooth`). */

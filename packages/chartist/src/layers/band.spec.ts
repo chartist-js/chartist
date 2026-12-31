@@ -3,7 +3,7 @@ import { createPhaseEmitter, type PhaseEmitter } from '../pipeline/emitter';
 import { runPipeline } from '../pipeline/phases';
 import type { Layer } from '../pipeline/types';
 import { cartesianAxes } from '../scales/cartesian';
-import { autoScaleAxis, stepAxis } from '../scales/factories';
+import { autoScaleAxis, fixedScaleAxis, stepAxis } from '../scales/factories';
 import type { SceneNode } from '../scene/node';
 import { findAll } from '../scene/tree';
 import { cardinal } from '../interpolation/cardinal';
@@ -423,6 +423,250 @@ describe('layers/band', () => {
     expect(layer.chartType).toBeUndefined();
     expect(layer.coordinates).toEqual(['cartesian']);
     expect(layer.series).toEqual([]);
+  });
+
+  describe('axis', () => {
+    /** The left, right, top and bottom of each band, in px. */
+    const boxes = (scene: SceneNode) =>
+      bands(scene).map(({ ctx }) => {
+        const xs = ctx.path.pathElements.map(e => e.x);
+        const ys = ctx.path.pathElements.map(e => e.y);
+        return [
+          Math.min(...xs),
+          Math.max(...xs),
+          Math.min(...ys),
+          Math.max(...ys)
+        ];
+      });
+
+    /** An XY chart with a scale X axis. */
+    const runXY = (layers: Layer[], x: object = {}) =>
+      runPipeline(
+        createPhaseEmitter(),
+        {
+          data: {
+            series: [
+              [
+                { x: 0, y: 1 },
+                { x: 4, y: 3 },
+                { x: 10, y: 2 }
+              ]
+            ]
+          },
+          axes: cartesianAxes({
+            x: { type: fixedScaleAxis(), ...x },
+            y: { type: autoScaleAxis() }
+          }),
+          layers
+        },
+        { width: 400, height: 200, measureText: estimateText }
+      );
+
+    it('shades steps of a step X axis over the full height', () => {
+      const state = run(
+        [[1, 2, 3, 4, 5]],
+        [band({ axis: 'x', low: 1, high: 3 }), line()]
+      );
+      const { area } = state.layout;
+      const step = state.axes.x!.step!;
+      expect(boxes(state.scene)).toEqual([
+        [area.x1 + step, area.x1 + 3 * step, area.y2, area.y1]
+      ]);
+      const [piece] = bands(state.scene);
+      expect(piece.attrs.d).toMatch(/Z$/);
+      expect(piece.ctx).toMatchObject({
+        low: { value: 1 },
+        high: { value: 3 },
+        axis: { dimension: 'x' }
+      });
+    });
+
+    it("leaves the Y axis's range alone", () => {
+      const series = [[100, 200, 300, 250, 150]];
+      const plain = run(series, [line()]);
+      const banded = run(series, [
+        band({ axis: 'x', low: 0, high: 1 }),
+        line()
+      ]);
+      expect(banded.axes.y!.range).toEqual(plain.axes.y!.range);
+    });
+
+    it('ends at the chart area on a step axis', () => {
+      const state = run([[1, 2]], [band({ axis: 'x', low: -2, high: 99 })]);
+      const { area } = state.layout;
+      expect(boxes(state.scene)).toEqual([
+        [area.x1, area.x2, area.y2, area.y1]
+      ]);
+    });
+
+    it('shades a range of a scale X axis and widens it', () => {
+      const state = runXY([band({ axis: 'x', low: 5, high: 20 }), line()]);
+      const { area } = state.layout;
+      const axis = state.axes.x!;
+      expect(axis.range).toEqual({ min: 0, max: 20 });
+      expect(boxes(state.scene)).toEqual([
+        [area.x1 + axis.project(5), area.x2, area.y2, area.y1]
+      ]);
+    });
+
+    it("stops at a scale axis's own low and high", () => {
+      const state = runXY([band({ axis: 'x', low: -5, high: 5 })], {
+        low: 0,
+        high: 10
+      });
+      const { area } = state.layout;
+      expect(state.axes.x!.range).toEqual({ min: 0, max: 10 });
+      expect(boxes(state.scene)).toEqual([
+        [area.x1, area.x1 + state.axes.x!.project(5), area.y2, area.y1]
+      ]);
+    });
+
+    it('draws on a Y axis as without axis', () => {
+      const series = [[45, 50, 55]];
+      expect(
+        points(run(series, [band({ axis: 'y', low: 40, high: 60 })]).scene)
+      ).toEqual(points(run(series, [band({ low: 40, high: 60 })]).scene));
+    });
+
+    it('needs constant edges and a known axis', () => {
+      const message = 'Layer "band": axis needs a constant low and high';
+      expect(() => band({ axis: 'x', low: 'a', high: 2 })).toThrow(message);
+      expect(() => band({ axis: 'x', low: 1, high: [2, 3] })).toThrow(message);
+      expect(() => band({ axis: 'x', series: ['a'] })).toThrow(message);
+      expect(() =>
+        run([[1, 2]], [band({ axis: 'nope', low: 1, high: 2 })])
+      ).toThrow('Chartist: unknown axis "nope" in layer "band"');
+    });
+
+    const marksOf = (scene: SceneNode, role: 'point' | 'bar') =>
+      findAll(scene, { role }).map(n => n.classes.includes('ct-in-band'));
+
+    it('marks points and bars by their place on a step axis', () => {
+      const series = [
+        [9, 9, 9, 9, 9],
+        [1, 1, 1, 1, 1]
+      ];
+      const weekend = band({ axis: 'x', low: 1, high: 3, mark: true });
+      // Points sit at 0, 1, 2 …, on the edges too; bars between them.
+      const atStart = [false, true, true, true, false];
+      const atCenter = [false, true, true, false, false];
+      expect(marksOf(run(series, [weekend, line()]).scene, 'point')).toEqual([
+        ...atStart,
+        ...atStart
+      ]);
+      expect(
+        marksOf(
+          run(series, [weekend, line({ align: 'center' })]).scene,
+          'point'
+        )
+      ).toEqual([...atCenter, ...atCenter]);
+      expect(marksOf(run(series, [weekend, bar()]).scene, 'bar')).toEqual([
+        ...atCenter,
+        ...atCenter
+      ]);
+    });
+
+    it('marks grouped bars by their step when a group is wider than it', () => {
+      const series = Array.from({ length: 4 }, () => [1, 1, 1, 1, 1]);
+      const weekend = band({ axis: 'x', low: 1, high: 3, mark: true });
+      const { scene, axes } = run(series, [
+        weekend,
+        bar({ seriesBarDistance: 40 })
+      ]);
+      expect(axes.x!.step!).toBeLessThan(3 * 40);
+      const steps = [false, true, true, false, false];
+      expect(marksOf(scene, 'bar')).toEqual(series.flatMap(() => steps));
+    });
+
+    it.each([
+      ['flat', [30, 50, 70]],
+      ['nested', [[30], [50], [70]]]
+    ])('marks distributed bars of %s data by their step', (_name, series) => {
+      const { scene } = runPipeline(
+        createPhaseEmitter(),
+        {
+          data: { labels: ['a', 'b', 'c'], series },
+          axes: cartesianAxes({
+            x: { type: stepAxis(), ticks: ['a', 'b', 'c'] },
+            y: { type: autoScaleAxis() },
+            normalize: { multi: 'y', distributed: true }
+          }),
+          layers: [
+            band({ axis: 'x', low: 1, high: 2, mark: true }),
+            bar({ distributeSeries: true })
+          ]
+        },
+        { width: 400, height: 200, measureText: estimateText }
+      );
+      expect(marksOf(scene, 'bar')).toEqual([false, true, false]);
+    });
+
+    it('marks bars drawn on another step axis by their place', () => {
+      const { scene } = runPipeline(
+        createPhaseEmitter(),
+        {
+          data: { labels: ['a', 'b', 'c', 'd'], series: [[1, 2, 3, 4]] },
+          axes: cartesianAxes([
+            { id: 'month', side: 'bottom', type: stepAxis() },
+            { id: 'half', side: 'top', type: stepAxis(), ticks: ['1', '2'] },
+            { id: 'y', side: 'left', type: autoScaleAxis() }
+          ]),
+          layers: [
+            band({ axis: 'half', low: 1, high: 2, mark: true }),
+            bar({ x: 'month' })
+          ]
+        },
+        { width: 400, height: 200, measureText: estimateText }
+      );
+      expect(marksOf(scene, 'bar')).toEqual([false, false, true, true]);
+    });
+
+    it('marks points by their value on a scale axis', () => {
+      const { scene } = runXY([
+        band({ axis: 'x', low: 4, high: 6, mark: true }),
+        line()
+      ]);
+      expect(marksOf(scene, 'point')).toEqual([false, true, false]);
+    });
+
+    it('shades and marks rows and values of horizontal bars', () => {
+      const horizontal = (layer: Layer) =>
+        runPipeline(
+          createPhaseEmitter(),
+          {
+            data: { labels: ['a', 'b', 'c'], series: [[30, 50, 70]] },
+            axes: cartesianAxes({
+              x: { type: autoScaleAxis() },
+              y: { type: stepAxis(), ticks: ['a', 'b', 'c'] },
+              normalize: { multi: 'x' }
+            }),
+            layers: [layer, bar({ horizontalBars: true })]
+          },
+          { width: 400, height: 200, measureText: estimateText }
+        );
+      const values = horizontal(
+        band({ axis: 'x', low: 40, high: 60, mark: true })
+      );
+      const { area } = values.layout;
+      const { project } = values.axes.x!;
+      expect(boxes(values.scene)).toEqual([
+        [area.x1 + project(40), area.x1 + project(60), area.y2, area.y1]
+      ]);
+      expect(marksOf(values.scene, 'bar')).toEqual([false, true, false]);
+
+      // Without axis, values aren't taken for rows.
+      const [[, , top, bottom]] = boxes(
+        horizontal(band({ low: 0, high: 50, mark: true })).scene
+      );
+      expect(top).toBe(bottom);
+
+      const rows = horizontal(band({ axis: 'y', low: 0, high: 1, mark: true }));
+      const step = rows.axes.y!.step!;
+      expect(boxes(rows.scene)).toEqual([
+        [area.x1, area.x2, area.y1 - step, area.y1]
+      ]);
+      expect(marksOf(rows.scene, 'bar')).toEqual([true, false, false]);
+    });
   });
 
   describe('mark', () => {
