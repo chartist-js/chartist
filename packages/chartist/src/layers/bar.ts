@@ -220,10 +220,12 @@ export function bar(options: BarLayerOptions = {}): Layer {
                 y: area.y1 - valueAxis.project(valueY || 0, valueIndex, values)
               };
 
+          let stepCenter: number | undefined;
           if (labelAxis.kind === 'step') {
             if (!labelAxis.stretch) {
               projected[labelPos] += periodHalfLength * (horizontal ? -1 : 1);
             }
+            stepCenter = projected[labelPos];
             projected[labelPos] +=
               options.stackBars || options.distributeSeries
                 ? 0
@@ -290,6 +292,7 @@ export function bar(options: BarLayerOptions = {}): Layer {
                   meta,
                   horizontal,
                   stacked: Boolean(stacks),
+                  ...(stepCenter !== undefined && { stepCenter }),
                   ...positions
                 }
               }

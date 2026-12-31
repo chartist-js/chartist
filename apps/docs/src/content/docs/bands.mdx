@@ -128,6 +128,32 @@ lineChart(
 
 On a scale X axis (an XY chart), give the values as `{ x, y }`, like the data.
 
+## Weekends and other ranges of the X axis
+
+With `axis: 'x'`, `low` and `high` are on the X axis, and the band runs from the top to the bottom of the chart: a weekend, the night, a sale.
+
+<LiveExample
+  title='A quiet weekend'
+  label='Bar chart of visits from Monday to Sunday with a shaded band from top to bottom behind Saturday and Sunday'
+  preview={{
+    type: 'bar',
+    data: {
+      labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      series: [[320, 410, 390, 450, 380, 140, 120]]
+    },
+    options: {
+      layers: {
+        below: [{ $call: 'band', args: [{ axis: 'x', low: 5, high: 7 }] }]
+      }
+    }
+  }}
+  example='bands/weekend'
+/>
+
+On an axis with labels, count the steps from 0: Saturday is the step from 5 to 6, Sunday the one from 6 to 7. On a scale X axis (an XY chart), give two values of the axis; for dates, their timestamps. For several weekends, add a band for each.
+
+`axis` takes the id of any axis, `x` and `y` on a preset, and needs two numbers as edges. On horizontal bars, `axis: 'x'` shades a range of values.
+
 ## In or out of the band
 
 With `mark: true`, the band marks the points and bars of the other layers: `ct-in-band` when the value is within the band, edges included, `ct-out-band` when it isn't. What "out" looks like is up to your CSS.
@@ -149,7 +175,7 @@ With `mark: true`, the band marks the points and bars of the other layers: `ct-i
   example='bands/comfort-zone'
 />
 
-The band marks the points no matter where it's listed: it works from the data, after every layer has drawn. Marking classes whole points and bars; a line keeps one color where it crosses an edge.
+The band marks the points no matter where it's listed: it works from the data, after every layer has drawn. Marking classes whole points and bars; a line keeps one color where it crosses an edge. A band with an `axis` marks what lies within its range of that axis, such as the bars of the weekend.
 
 ## Styling
 

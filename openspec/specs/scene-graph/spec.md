@@ -100,7 +100,7 @@ The band layer SHALL give its nodes the built-in role `band` (a band's filled pa
 
 ### Requirement: Bar direction and stacking in the bar context
 
-The context of a `bar` node SHALL say whether the bar is horizontal (`horizontal`, true when the bar layer draws `horizontalBars`) and whether it's a segment of a stack (`stacked`, true when the bar layer stacks with `accumulate` or `accumulate-relative`; false for `overlap`, which draws every bar from zero). The output SHALL NOT change.
+The context of a `bar` node SHALL say whether the bar is horizontal (`horizontal`, true when the bar layer draws `horizontalBars`) and whether it's a segment of a stack (`stacked`, true when the bar layer stacks with `accumulate` or `accumulate-relative`; false for `overlap`, which draws every bar from zero). The output SHALL NOT change. On a step axis it SHALL also give the center of the bar's group along that axis in px (`stepCenter`), without `seriesBarDistance` and `offset`.
 
 #### Scenario: A horizontal stacked bar chart
 
